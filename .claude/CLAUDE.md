@@ -7,14 +7,16 @@ colour mixing, locally, with no cloud account and no vendor app.
 **Read `.claude/docs/product.md` first** — what it is, what "done" means, and what is
 deliberately out of scope. Architecture and rules are downstream of product intent.
 
-**The hardware does not exist yet.** Nothing is bought or wired. `.claude/docs/hardware.md`
-separates what is decided from what is still open, and
+**The lamp hardware does not exist yet.** An ESP32-S3 devkit is on the bench and runs the
+firmware, but there is no driver board, no strips, and nothing measured.
+`.claude/docs/hardware.md` separates what is decided from what is still open, and
 `.claude/dev/active/hardware-design/PLAN.md` is the live workstream. Don't write code that
 assumes a pinout, a strip, or a current.
 
 ## Quick context
 
-- **MCU:** ESP32-S3, 4 MB flash assumed. Board not chosen (DevKitC-1 leading).
+- **MCU:** ESP32-S3 devkit on `/dev/ttyACM0` — rev v0.2, 16 MB flash, 8 MB octal PSRAM,
+  CH343 bridge. Built for a 4 MB layout so it runs on any module. Console is UART0.
 - **Output:** 3 × LEDC PWM channels, one shared timer, 13-bit at 4 kHz, into low-side
   logic-level N-MOSFETs.
 - **Framework:** ESP-IDF 5.5.4 at `/home/lqrslt/esp-idf-v5.5.4`. No Arduino.
