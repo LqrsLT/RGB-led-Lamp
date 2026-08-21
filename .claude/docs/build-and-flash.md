@@ -37,21 +37,30 @@ checks for it and, when present, adds the esp-matter component dirs and appends
 `sdkconfig.defaults.matter`. So:
 
 ```bash
-# without Matter (what the scaffold builds today)
+# without Matter: same firmware, console control only
 . /home/lqrslt/esp-idf-v5.5.4/export.sh && idf.py build
 
-# with Matter (once matter_handler.cpp exists)
+# with Matter: the real thing
 . /home/lqrslt/esp-idf-v5.5.4/export.sh
 . /home/lqrslt/esp-matter/export.sh
 idf.py build
 ```
 
+`main/CMakeLists.txt` adds `matter_handler.cpp` and defines `LAMP_MATTER_ENABLED` only in
+the second case, so the no-Matter build is a real build, not a stub.
+
 esp-matter lives at `/home/lqrslt/esp-matter` (main branch, `71caf4cf`, 2026-05-12).
 The first Matter build is slow — tens of minutes — and the binary jumps from ~190 KB to
 well over 1 MB. That is expected, not a regression.
 
-Switching Matter on or off changes the sdkconfig, so `idf.py fullclean` between the two
-modes if the build does something strange.
+Switching Matter on or off changes the sdkconfig, and an existing `sdkconfig` wins over
+`sdkconfig.defaults*`, so a Matter build on top of a plain one keeps the plain one's
+answers for anything both define. **Delete `sdkconfig` (or `idf.py fullclean`) when
+switching modes.** `dependencies.lock` also gets rewritten each way; that churn is
+expected.
+
+The pairing code is the test one, **34970112332**, printed at boot along with the QR
+payload. See `.claude/docs/matter.md`.
 
 ## Target
 
@@ -83,11 +92,17 @@ xtensa-esp32s3-elf-addr2line -e build/RGBLedLamp.elf 0x40123456
 | `ESP_MATTER_PATH not set` in cmake output | Expected, unless you meant to build with Matter |
 | Backtrace doesn't decode | Stale ELF, rebuild before re-running monitor |
 
-## Known-good build
+## Known-good builds
 
-2026-08-21, IDF 5.5.4, no Matter: `RGBLedLamp.bin` = 0x30920 (~199 KB), 90% free in the
-1.9 MB ota_0 partition. Flashed and booted on the dev board the same day, banner and hue
-sweep both confirmed over serial.
+Both on 2026-08-21, IDF 5.5.4, esp-matter `71caf4cf`:
+
+| Build | Binary | Free in ota_0 | Hardware |
+|---|---|---|---|
+| No Matter | ~303 KB | 85% | not flashed since the M0 firmware |
+| Matter | ~1.5 MB | 21% | never flashed |
+
+The M0 scaffold (199 KB, hue sweep) is what the board last ran, flashed and confirmed over
+serial on 2026-08-21. **Nothing since then has been on hardware.**
 
 ## The dev board
 
@@ -113,7 +128,7 @@ Two consequences, both already handled in `sdkconfig.defaults`:
   both together if the extra space is ever wanted.
 
 The octal PSRAM occupies GPIO 33-37 on this module, so those are unavailable for channels.
-The Kconfig defaults (4, 5, 6) are clear of it.
+The Kconfig defaults (40, 41, 42) are clear of it.
 
 ## Capturing a boot log without an interactive monitor
 

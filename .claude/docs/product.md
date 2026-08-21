@@ -35,10 +35,10 @@ the lamp to warm orange" and have it work, without being told which app to insta
 |---|---|---|
 | M0 | Project scaffold, hello-world firmware that fades the three channels | **done** 2026-08-21 |
 | M1 | Hardware: driver board designed, parts ordered, one channel bench-tested | next, `dev/active/hardware-design` |
-| M2 | `led_driver` component: gamma-corrected colour model, smooth transitions | `dev/proposed/led-driver-component` |
-| M3 | Matter extended colour light, commissions into Google Home | `dev/proposed/matter-color-light` |
-| M4 | State persistence in NVS, restore on boot | `dev/proposed/state-persistence` |
+| M2 | `led_driver` component: gamma-corrected colour model, smooth transitions | **code done** 2026-08-21, `dev/active/led-driver-component`. Transitions still to do, curve unjudged until there is light |
+| M3 | Matter extended colour light, commissions into Google Home | **code done** 2026-08-21, `dev/active/matter-color-light`. Not yet commissioned |
+| M4 | State persistence in NVS, restore on boot | **covered by M3** in the Matter build: the CHIP attribute store persists it. `dev/proposed/state-persistence` stays parked for the no-Matter case |
 | M5 | Enclosure, permanent wiring, lives in a room | not planned yet |
 
-M1 gates everything electrical. M2 can be written and unit-reasoned before hardware
-exists, but cannot be *judged* until there is light to look at.
+M1 gates everything electrical. M2 and M3 are written and build; neither can be *judged*
+until there is light to look at and a phone to commission from.

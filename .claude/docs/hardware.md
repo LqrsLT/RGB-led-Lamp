@@ -27,7 +27,7 @@ test says otherwise.
                     │                  │              │              │            │
                     └──── GND ─────────┴──────────────┴──────────────┴──── ESP32-S3 devkit
                          (star point)  │              │              │
-                                    GPIO 4         GPIO 5         GPIO 6
+                                   GPIO 40        GPIO 41        GPIO 42
                                     + 10k↓         + 10k↓         + 10k↓
 ```
 
@@ -139,8 +139,9 @@ Do not assign a channel to these:
 | 33-37 | octal PSRAM — the bench board has 8 MB of it, so these are taken |
 | 43, 44 | UART0, the serial console (and the CH343 bridge) |
 
-GPIO 4, 5, 6 are clean on every S3 module and are the Kconfig defaults. Confirmed free on
-the bench board; still worth a look at the silkscreen before soldering.
+GPIO 40, 41, 42 are the Kconfig defaults. They are the JTAG pins (MTDO, MTDI, MTMS): safe
+at boot, fine as outputs, and using them only costs external JTAG debugging, which this
+project does not do. Still worth a look at the silkscreen before soldering.
 
 ## Safety notes
 

@@ -34,7 +34,7 @@ the input voltage. A 12 V strip would have been the wrong load for it.
                     │                  │              │              │            │
                     └──── GND ─────────┴──────────────┴──────────────┴──── ESP32-S3 devkit
                          (star point)  │              │              │      (onboard LDO
-                                    GPIO 4         GPIO 5         GPIO 6    makes 3.3 V)
+                                   GPIO 40        GPIO 41        GPIO 42    makes 3.3 V)
                                     + 10k↓         + 10k↓         + 10k↓
 ```
 
@@ -140,11 +140,13 @@ Bench first, then build. Do not skip to three channels.
 - [ ] Inspect the module's DIM pin for a fitted capacitor. Some boards add one for analog
       dimming or soft start; it makes PWM sluggish and destroys low-duty response. Remove
       it if present.
-- [ ] Wire **one** channel: 12 V → PT4115 → red star, DIM to GPIO 4 with its 10 kΩ pulldown,
-      grounds common with the ESP32.
+- [ ] Wire **one** channel: 12 V → PT4115 → red star, DIM to GPIO 40 with its 10 kΩ
+      pulldown, grounds common with the ESP32.
 - [ ] Power up with the ESP32 held in reset. Confirm the channel stays **dark** — this
       proves the pulldown beats the internal pull-up.
-- [ ] Flash the existing hue sweep. Confirm the channel fades rather than steps.
+- [ ] Flash and drive the channel from the console: `lamp rgb ff0000`, then `lamp level`
+      at 5, 25, 50, 75, 100. Confirm it fades rather than steps. (With Matter in the
+      build the same commands are `matter esp lamp ...`.)
 - [ ] Sweep PWM frequency by hand: 200 Hz, 500 Hz, 1 kHz, 4 kHz. At each, find the lowest
       duty that still lights. Record the numbers — they decide the firmware default.
 - [ ] Check for flicker at the chosen frequency: by eye, in peripheral vision, and through
@@ -153,8 +155,8 @@ Bench first, then build. Do not skip to three channels.
       too hot to hold, current is too high or the heatsink too small.
 - [ ] Wire the 12 V → 5 V buck and the Schottky. Confirm the board runs on 12 V alone, on
       USB alone, and on both without the buck being back-fed.
-- [ ] Build channels two and three. Run the sweep. Watch a red-to-blue fade: does it pass
-      through a convincing purple, or dip dark in the middle?
+- [ ] Build channels two and three. Step a red-to-blue fade by hand with `lamp rgb`: does
+      it pass through a convincing purple, or dip dark in the middle?
 - [ ] Measure relative perceived brightness at equal duty across the three colours, and
       write the ratios into `.claude/docs/hardware.md`. The colour model needs them.
 - [ ] Replace every open question in `.claude/docs/hardware.md` with a measured answer.

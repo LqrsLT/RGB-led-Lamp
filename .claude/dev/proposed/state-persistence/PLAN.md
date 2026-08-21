@@ -1,5 +1,12 @@
 # State persistence
 
+> **Parked 2026-08-21, mostly solved elsewhere.** The Matter build persists on/off,
+> brightness and colour in the CHIP attribute store, and `matter_handler::restore_state()`
+> pushes them back into `LampState` after `esp_matter::start()`. What is written below
+> only buys two things now: state in a build without Matter, and a correct colour in the
+> first 100 ms of boot instead of after the stack comes up. Neither is worth a component
+> until someone is annoyed by them.
+
 ## Why
 
 "Plug it back in and it comes back the way you left it" is in the v1 definition of done.

@@ -20,7 +20,7 @@ assumes a pinout, a strip, or a current.
 - **Output:** 3 × LEDC PWM channels, one shared timer, into the DIM pin of a **PT4115**
   constant-current driver per colour, feeding Cree star LEDs. 3.3 V drives DIM directly.
   PWM must run **slow** (~500 Hz) — the PT4115's dimming ratio collapses from 5000:1 at
-  100 Hz to 25:1 at 20 kHz. The 4 kHz Kconfig default predates this and needs changing.
+  100 Hz to 25:1 at 20 kHz. The Kconfig default is 500 Hz, to be confirmed on the bench.
 - **Framework:** ESP-IDF 5.5.4 at `/home/lqrslt/esp-idf-v5.5.4`. No Arduino.
 - **C++ standard:** C++23 (`std::expected`, `std::optional`, ranges).
 - **Matter:** esp-matter at `/home/lqrslt/esp-matter` (main, `71caf4cf`). **Optional in the
@@ -29,16 +29,29 @@ assumes a pinout, a strip, or a current.
 - **Style enforcement:** `.clang-format` (LLVM base, Allman braces, 4-space indent, 100 col),
   applied by the `esp-idf@claude-kit` plugin's post-edit hook.
 
-## Current state (M0)
+## Current state (M3 written, nothing tested on hardware)
 
-Scaffold plus a hello-world firmware: `main/main.cpp` logs a boot banner and sweeps the
-three channels through a hue cycle. That sweep is the hardware bench test — wire a channel,
-flash, watch it fade. **Flashed and booted 2026-08-21** on an ESP32-S3 devkit (rev v0.2,
-16 MB flash, CH343 bridge, `/dev/ttyACM0`): 199 KB binary, 90% free, banner and sweep both
-confirmed over serial. Board specifics in `.claude/docs/build-and-flash.md`.
+The firmware is the lamp now. `main/` boots the driver, brings up Matter and hands over;
+Google Home is the control surface and the serial console is the fallback. The M0 hue
+sweep and its raw UART reader are gone.
 
-The roadmap M0..M5 lives in `.claude/docs/product.md`. M1 (hardware) blocks everything
-electrical; M2 (`led_driver`) and M3 (Matter) can be written before the parts arrive.
+| Piece | Does |
+|---|---|
+| `main/main.cpp` | glue only: banner, NVS, driver, Matter, console |
+| `main/lamp_state.cpp` | the one source of truth. On/off, brightness, RGB, rendered on every change |
+| `main/matter_handler.cpp` | one Extended Color Light endpoint, attribute callbacks, mirroring, restore at boot |
+| `main/lamp_console.cpp` | `lamp on \| off \| level <0-100> \| rgb <rrggbb> \| status` |
+| `components/led_driver/` | colour plus perceived brightness to three PWM duties |
+
+Builds both ways, which is the point of the `ESP_MATTER_PATH` switch: **303 KB without
+Matter**, **1.5 MB with it** (2026-08-21, IDF 5.5.4). Matter state persists in the CHIP
+attribute store, so a commissioned lamp comes back the way it was left without a separate
+NVS component.
+
+The board was last flashed with the M0 sweep on 2026-08-21 (ESP32-S3 devkit, rev v0.2,
+16 MB flash, CH343 bridge, `/dev/ttyACM0`); board specifics in
+`.claude/docs/build-and-flash.md`. **Neither the Matter build nor commissioning has been
+run on hardware yet** — that and M1 are what is left.
 
 ## Where to read before acting
 

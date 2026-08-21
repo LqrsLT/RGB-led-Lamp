@@ -1,11 +1,12 @@
 # Matter
 
-Not implemented yet. This is the reference for when it is — and the pile of things
-VolumetricDisplay learned the hard way, so this project does not relearn them.
+Implemented in `main/matter_handler.cpp`, written 2026-08-21 and **not yet run on
+hardware**. This is how it works and what VolumetricDisplay learned the hard way, so this
+project does not relearn it.
 
-`/home/lqrslt/Projects/Zelf/VolumetricDisplay/main/matter_handler.cpp` is the working
-implementation to crib from. It is a harder case than this lamp (seven endpoints), so
-take its helpers, not its topology.
+`/home/lqrslt/Projects/Zelf/VolumetricDisplay/main/matter_handler.cpp` is the older
+implementation it was cribbed from. It is a harder case (seven endpoints), so the helpers
+were taken and the topology was not.
 
 ## Setup
 
@@ -27,7 +28,7 @@ One endpoint, `extended_color_light`. That is the whole device.
 
 The default `extended_color_light` advertises XY and colour temperature but **not**
 HueSaturation, and Google Home's voice colour handling ("set the lamp to blue") wants
-HS. Add it explicitly:
+HS. It is added explicitly:
 
 ```cpp
 if (cluster_t *cc = cluster::get(endpoint::get_id(ep), ColorControl::Id)) {
@@ -36,38 +37,107 @@ if (cluster_t *cc = cluster::get(endpoint::get_id(ep), ColorControl::Id)) {
 }
 ```
 
+`ColorCapabilities` has to be set by hand to match (`0x19` = HS | XY | CT). esp-matter
+updates the feature map when a feature is added but leaves that attribute at whatever the
+config says, and controllers read it to decide which colour controls to show. Same story
+for `ColorTempPhysicalMin/MaxMireds`, which default to 0: the lamp advertises 153..500
+mireds, 6500 K to 2000 K.
+
+## What the code does
+
+| Matter | Lands in | Via |
+|---|---|---|
+| OnOff | `LampState.on` | direct |
+| LevelControl CurrentLevel (1..254) | `LampState.brightness` (0..255) | linear, no curve |
+| ColorControl CurrentX/CurrentY | `LampState.rgb` | `xy16_to_rgb`, both halves cached |
+| ColorControl CurrentHue/Saturation | `LampState.rgb` | `hue_sat_to_rgb`, sibling read from the store |
+| ColorControl ColorTemperatureMireds | `LampState.rgb` | `mireds_to_rgb` |
+
+The level mapping stays linear on purpose. Matter's level is what the Home app shows as a
+percentage, and the perceptual curve already lives one layer down in `led_driver`, so
+bending it here would apply the curve twice. Colour is normalised to full brightness and
+intensity rides on LevelControl, which is the same split `led_driver` expects.
+
+State goes the other way through `report_state()`, which pushes on/off, level and both
+colour encodings with `attribute::report()`. `report()` writes the store and marks the
+value dirty for subscribers but never fires the update callback, so a console-driven change
+cannot bounce back in. VolumetricDisplay's `s_suppress_cb` flag is not needed here.
+
+`restore_state()` runs right after `esp_matter::start()` and reads OnOff, CurrentLevel and
+the colour attributes back out of the store. The CHIP stack has already reloaded them from
+NVS by then, so that is the whole of "the lamp comes back the way you left it".
+
+## Commissioning
+
+`CONFIG_ENABLE_TEST_SETUP_PARAMS` defaults to `y`, which gives passcode 20202021 and
+discriminator 0xF00: **manual pairing code 34970112332**, the same one VolumetricDisplay
+uses. No factory partition, no provisioning step. The firmware prints the code and the QR
+payload at boot.
+
+Vendor 0xFFF1 / product 0x8000 are the test ids, and they stay that way: the test
+certification declaration is issued for exactly that pair, so a tidier looking product id
+is a good way to have Google Home refuse to commission. This is fine for a lamp in a
+house and is not fine for a product.
+
+## The console alongside it
+
+With Matter in the build the chip shell owns the console UART, so the lamp's own commands
+are registered on it and reached as `matter esp lamp ...`:
+
+```
+matter esp lamp status
+matter esp lamp on
+matter esp lamp level 40
+matter esp lamp rgb ff8800
+matter esp factoryreset      # chip-shell builtin, drops the fabric
+```
+
+Without Matter the same commands run on a plain `esp_console` REPL as `lamp ...`. Two
+readers on one UART is the thing to avoid; that is why it is one or the other.
+
 ## Things that will bite
 
+Handled in the code, listed so nobody undoes one by accident:
+
 - **Partial attribute writes.** Google Home sends CurrentX and CurrentY as two separate
-  writes. Computing RGB after the first one produces a wrong colour for a frame. Cache
-  per-attribute and only convert when both have arrived. Same for hue/saturation.
+  writes. Computing RGB after the first one produces a wrong colour for a frame. The
+  handler caches the halves and only converts when both have arrived. Hue and saturation
+  deliberately do *not* wait: a hue slider only ever writes hue, so the other half is read
+  out of the attribute store, which during a `PRE_UPDATE` still holds its committed value.
+  That is both what controllers are showing and what the lamp is showing, and it means no
+  cached state to race with the console task.
 - **`on_level` must be null.** Leave `level_control.on_level` at its default and every
   OnOff 0→1 transition snaps CurrentLevel back to it, which reads as "the lamp forgot my
   brightness". Set `nullable<uint8_t>()`.
-- **Deferred persistence for CurrentLevel.** A brightness slider fires an attribute write
-  per tick. `attribute::set_deferred_persistence(attr)` keeps that off the flash. Do the
-  same for CurrentX / CurrentY.
-- **Callback re-entry.** Mirroring state into the attribute store triggers the update
-  callback again. VolumetricDisplay guards with a `s_suppress_cb` flag, safe as a plain
-  bool because both run on the CHIP thread under the stack lock.
-- **Never touch the attribute store off-thread** without `lock::ScopedChipStackLock`.
+- **Start-up attributes must be null too.** `start_up_on_off`, `start_up_current_level`
+  and `start_up_color_temperature_mireds` are all `nullptr`, which is Matter for "come
+  back the way you were".
+- **Deferred persistence for rapid attributes.** A brightness slider fires an attribute
+  write per tick. `attribute::set_deferred_persistence(attr)` keeps that off the flash;
+  CurrentLevel, CurrentX, CurrentY, CurrentHue, CurrentSaturation and the mireds all get
+  it.
+- **Callback re-entry.** Mirroring with `attribute::update()` would trigger the update
+  callback again. Use `attribute::report()`, which does not.
+- **Nested writes are rejected** (error 258) if you write an attribute from inside a
+  `PRE_UPDATE` callback. Nothing in this handler does, so there is no `ScheduleWork`
+  dance. If that ever changes, defer it with
+  `chip::DeviceLayer::PlatformMgr().ScheduleWork(fn, arg)`.
+- **Never touch the attribute store off-thread** without the stack lock. `update()` and
+  `report()` take it themselves, so do not wrap them in a `ScopedChipStackLock` as well.
 - **Matter owns mDNS.** If anything else ever advertises a service, Matter must start first.
 - **Commissioning needs BLE**, which needs `CONFIG_BT_NIMBLE_ENABLED=y`. Already in
   `sdkconfig.defaults.matter`.
-
-## Test setup parameters
-
-For development, `CONFIG_ENABLE_TEST_SETUP_PARAMS=y` gives a fixed pairing code instead
-of a per-device generated one — no factory partition provisioning needed. VolumetricDisplay
-used manual code `34970112332`. Decide deliberately whether this lamp does the same;
-it is fine for a house, not fine for a product.
+- **CurrentLevel is nullable**, so its null marker is 255 and a value has to be built with
+  `esp_matter_nullable_uint8(nullable<uint8_t>(v))`. A plain `esp_matter_uint8` is a type
+  mismatch the stack rejects with `ESP_ERR_INVALID_ARG`.
 
 ## Colour conversion
 
 Matter speaks CIE xyY (CurrentX/CurrentY as uint16), hue/sat (0..254), and mireds. The
-lamp speaks three PWM duties. VolumetricDisplay's `matter_handler.cpp` already has
-tested `xy16_to_rgb`, `hue_sat_to_rgb`, `mireds_to_rgb` and the sRGB gamma helpers —
-lift them.
+lamp speaks three PWM duties. `xy16_to_rgb`, `hue_sat_to_rgb`, `mireds_to_rgb`,
+`rgb_to_xy16` and the sRGB gamma helpers came over from VolumetricDisplay, where they are
+tested against a real Google Home. `rgb_to_hue_sat` is the one addition, so a console
+colour can be mirrored back in both encodings.
 
 Note what those helpers do **not** do: they normalise so the brightest channel is 1.0
 and let LevelControl carry intensity separately. That is the right split for this lamp

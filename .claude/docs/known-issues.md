@@ -12,6 +12,19 @@ Live list. Add to it when something costs more than ten minutes.
   `spi_flash` has to be in the component's `REQUIRES`, even though it links fine
   otherwise. The error message names the fix; read it rather than guessing.
 - **First Matter build is very slow** and jumps the binary past 1 MB. Not a regression.
+  2026-08-21: 1.5 MB, 21% free in the 1.9 MB app partition. If that gets tight, the
+  esp-matter light example's `sdkconfig.defaults` has a long list of
+  `CONFIG_SUPPORT_*_CLUSTER=n` lines that this project has not needed yet.
+- **`target_compile_features(... cxx_std_23)` does not survive the Matter build.**
+  esp-matter appends `-std=gnu++17` to the build wide `CXX_COMPILE_OPTIONS`, and that
+  lands *after* anything set on the component target, so the last `-std` wins and
+  `std::expected` stops existing. The fix in this project is a source level flag:
+  `set_source_files_properties(<srcs> PROPERTIES COMPILE_OPTIONS "-std=gnu++23")`. Cost
+  the first Matter build. Note VolumetricDisplay has the same broken pattern and gets
+  away with it only because its code is C++17.
+- **A stale symbol in `sdkconfig.defaults.matter` is a warning, not an error.**
+  `unknown kconfig symbol 'X' assigned` in the build output means esp-matter renamed or
+  dropped it and the setting is doing nothing. Read those lines.
 
 ## Flashing
 
@@ -48,3 +61,10 @@ Live list. Add to it when something costs more than ten minutes.
 
 See `.claude/docs/matter.md` — partial attribute writes, `on_level`, deferred persistence,
 callback re-entry. All four are known VolumetricDisplay bugs; do not rediscover them.
+
+- **One reader per console UART.** With `CONFIG_ENABLE_CHIP_SHELL=y` the chip shell owns
+  UART0. A second reader (`uart_read_bytes`, an `esp_console` REPL) eats half the
+  characters and both look broken. `lamp_console.cpp` picks one or the other, never both.
+- **`attribute::update()` and `attribute::report()` take the stack lock themselves.**
+  Wrapping them in a `ScopedChipStackLock` relies on esp-matter's already-taken tracking,
+  which is only compiled in when `CHIP_STACK_LOCK_TRACKING_ENABLED` is on. Do not nest.

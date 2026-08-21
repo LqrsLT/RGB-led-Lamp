@@ -18,20 +18,25 @@ plumbing that makes this look good.
 
 ## Steps
 
-- [ ] `source ~/esp-matter/export.sh` and confirm a clean build with the Matter deps in.
+- [x] `source ~/esp-matter/export.sh` and confirm a clean build with the Matter deps in.
       This alone is worth doing early — it is a slow first build and a good place for
       surprises.
-- [ ] `LampState`: on/off, brightness, RGB. Atomics, one owner.
-- [ ] Endpoint creation: `extended_color_light`, `on_level` explicitly null, HueSaturation
+- [x] `LampState`: on/off, brightness, RGB. Atomics, one owner.
+- [x] Endpoint creation: `extended_color_light`, `on_level` explicitly null, HueSaturation
       feature added, deferred persistence on CurrentLevel / CurrentX / CurrentY.
-- [ ] Attribute update callback: OnOff, LevelControl, ColorControl (xy, hue/sat, mireds),
+- [x] Attribute update callback: OnOff, LevelControl, ColorControl (xy, hue/sat, mireds),
       each writing into `LampState`.
-- [ ] Partial-write caching for xy and hue/sat pairs. Copy `PendingXY` / `PendingHS`.
-- [ ] Re-entry guard around state mirroring.
+- [x] Partial-write caching for the xy pair. `PendingHS` turned out to be unnecessary:
+      reading the sibling attribute out of the store during the callback gives the same
+      answer with no state to keep, and no state the console task can race with.
+- [x] Re-entry guard around state mirroring. Replaced by `attribute::report()`, which
+      writes the store without firing the callback at all.
+- [x] Remove the hue sweep and the raw UART reader from `main.cpp`. Control now comes from
+      Matter, with a `lamp` command set on the console as the fallback.
 - [ ] Commission into Google Home. Test from the app: on/off, brightness slider, colour
       wheel, colour temperature.
 - [ ] Test by voice: "turn the lamp blue", "dim the lamp to 20%", "make the lamp warmer".
-- [ ] Decide on test setup params vs a real factory partition, and write down which.
+- [x] Decide on test setup params vs a real factory partition, and write down which.
 
 ## Decisions
 
@@ -39,6 +44,36 @@ plumbing that makes this look good.
   for the Mode Select cluster and each animation had to be its own addressable thing. A
   lamp has no modes. One endpoint is the honest model.
 - No web UI as a fallback control surface — see `.claude/docs/product.md` non-goals.
+- **`attribute::report()` instead of a suppress flag.** esp-matter has `report()`, which
+  writes the attribute store and marks the value dirty for subscribers but never calls the
+  update callback. VolumetricDisplay's `s_suppress_cb` bool predates that, or ignored it.
+  Mirroring a console-driven change can therefore not bounce back into lamp state, and
+  there is no flag to get wrong.
+- **No deferred `ScheduleWork` needed.** `report()` and `update()` take the stack lock
+  themselves, and nothing in the attribute callback writes an attribute, so the nested
+  write that costs error 258 never happens. Mirroring runs on the console task instead.
+- **The Matter attribute store is the persistence layer.** OnOff, CurrentLevel and the
+  colour attributes are already persisted by the CHIP stack, so state survives a power cut
+  without a `lamp_store` component. `restore_state()` reads them back after
+  `esp_matter::start()` and pushes them into `LampState`. That is what `state-persistence`
+  was for in the Matter build; a non-Matter build still boots to the defaults.
+- **Console commands go through the chip shell** (`matter esp lamp ...`) when Matter is in
+  the build, because the shell owns the console UART and a second reader would fight it.
+  Without Matter the same commands are registered on an `esp_console` REPL (`lamp ...`).
+  One implementation, two registrations.
+- **Test setup parameters, default values.** `CONFIG_ENABLE_TEST_SETUP_PARAMS` defaults to
+  `y`, giving passcode 20202021 and discriminator 0xF00, which is manual pairing code
+  **34970112332** — the same one VolumetricDisplay commissioned with. No factory partition,
+  no provisioning step. Vendor 0xFFF1 / product 0x8000 stay at the test defaults too: the
+  test certification declaration is issued for exactly that pair, and changing the product
+  id to look tidier is a good way to have Google Home refuse to commission.
+- **No hue/saturation cache.** VolumetricDisplay kept a `PendingHS` pair with guessed
+  fallbacks. During a `PRE_UPDATE` the sibling attribute still holds its committed value,
+  so reading it back is both simpler and more correct, and it removes a piece of state the
+  console task would otherwise write from another thread.
+- **Boot renders once, after the restore.** `LampState` setters render immediately, but
+  nothing calls one until Matter has had its say, so a lamp that was off does not flash
+  white for a second on every power-up.
 
 ## Open questions
 
@@ -46,10 +81,15 @@ plumbing that makes this look good.
   An RGB lamp fakes white; how bad it looks depends on the strip.
 - Factory reset path: chip-shell `matter esp factoryreset` over serial is enough while
   developing. Does the finished lamp need a physical way to decommission it?
+- Google Home shows one lamp; the console can set a colour Google Home did not choose.
+  `report_state()` pushes both xy and hue/sat back so either colour mode reads right, but
+  it deliberately leaves `ColorMode` alone. Watch whether a controller ever shows a stale
+  colour after a console change.
 
 ## Blocked on
 
-M2 (`led_driver`) for the output side, M1 for anything worth looking at.
+Nothing in firmware. The remaining steps need M1 hardware and a Google Home account, and
+"does the colour look right" cannot be answered until there is light to look at.
 
 ## Implementation notes lifted from VolumetricDisplay
 
@@ -97,11 +137,13 @@ The level mapping stays linear on purpose. Matter's level is what the Home app s
 percentage, and the perceptual curve already lives one layer down in `led_driver`, so
 bending it here would apply the curve twice.
 
-## Next session starts here
+## What the code ended up doing differently
 
-1. `source ~/esp-matter/export.sh` and run a build with no code changes, to pay the first
-   Matter compile and flush out any IDF 5.5.4 incompatibility before writing anything.
-2. `main/lamp_state.hpp` — atomics for on/off, brightness, rgb. One owner.
-3. `main/matter_handler.cpp` — endpoint plus the callbacks, using the notes above.
-4. Keep the serial console commands working alongside Matter. They are the fallback when
-   commissioning misbehaves, and this project has no web UI.
+- Trap 2 does not apply: nothing writes an attribute from inside the callback, so there is
+  no deferred `ScheduleWork` and no error 258 to dodge.
+- Trap 3's suppress flag is gone, replaced by `attribute::report()`.
+- `ColorCapabilities` has to be set by hand (`0x19` = HS | XY | CT). esp-matter fills the
+  feature map when a feature is added but leaves that attribute at whatever the config
+  says, and Google Home reads it to decide which colour controls to show.
+- `ColorTempPhysicalMin/MaxMireds` default to 0, which is not a usable range. Set to
+  153..500 mireds (6500 K..2000 K).
