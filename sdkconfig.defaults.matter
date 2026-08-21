@@ -14,9 +14,13 @@ CONFIG_LWIP_HOOK_ND6_GET_GW_DEFAULT=y
 # One address per fabric, plus one. Matches the default max of 5 fabrics.
 CONFIG_LWIP_IPV6_NUM_ADDRESSES=6
 
-# The lamp is a station, never an access point.
-CONFIG_ENABLE_WIFI_AP=n
+# The lamp is a station, never an access point. esp-matter used to have its own
+# ENABLE_WIFI_AP symbol; it is gone, and this is the one that still exists.
 CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
+
+# Two endpoints: the root node and the light. The default of 16 sizes the data
+# model arrays for a bridge this lamp will never be.
+CONFIG_ESP_MATTER_MAX_DYNAMIC_ENDPOINT_COUNT=2
 
 # chip-shell over the serial console: `matter esp factoryreset`, wifi, diagnostics.
 CONFIG_ENABLE_CHIP_SHELL=y
