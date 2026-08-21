@@ -39,9 +39,9 @@ the lamp to warm orange" and have it work, without being told which app to insta
 | M0 | Project scaffold, hello-world firmware that fades the three channels | **done** 2026-08-21 |
 | M1 | Hardware: driver board designed, parts ordered, one channel bench-tested | next, `dev/active/hardware-design` |
 | M2 | `led_driver` component: gamma-corrected colour model, smooth transitions | **code done** 2026-08-21, `dev/active/led-driver-component`. Transitions still to do, curve unjudged until there is light |
-| M3 | Matter extended colour light, commissions into Google Home | **on hardware** 2026-08-21, `dev/active/matter-color-light`. Four endpoints, console-tested. Not yet commissioned |
+| M3 | Matter extended colour light, commissions into Google Home | **done** 2026-08-21. Four endpoints, commissioned into Google Home. Voice and colour behaviour still unjudged |
 | M4 | State persistence in NVS, restore on boot | **done** 2026-08-21 via the CHIP attribute store, verified across a hard reset. `dev/proposed/state-persistence` stays parked for the no-Matter case |
 | M5 | Enclosure, permanent wiring, lives in a room | not planned yet |
 
-M1 gates everything electrical. M2 and M3 are written and build; neither can be *judged*
-until there is light to look at and a phone to commission from.
+M1 is now the only thing in the way. The firmware side of M2, M3 and M4 is done and on the
+board; none of it can be *judged* until there is light to look at.

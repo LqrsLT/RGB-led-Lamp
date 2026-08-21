@@ -66,8 +66,12 @@ useful default name for a non-bridge endpoint.
       mDNS commissionable, console up.
 - [x] Per channel endpoints: three dimmable lights, level and on/off each, folded into
       `led_driver` as a per channel gain.
-- [ ] Commission into Google Home. Test from the app: on/off, brightness slider, colour
-      wheel, colour temperature, and each channel's own slider and switch.
+- [x] Commission into Google Home. 2026-08-21, via **+ → Set up a device → New device** and
+      the QR payload; the brand search under "Works with Google Home" is the wrong path and
+      never finds a Matter device. BLE advertising stops afterwards, which is the quickest
+      proof a fabric exists.
+- [ ] Test from the app: on/off, brightness slider, colour wheel, colour temperature, and
+      each channel's own slider and switch.
 - [x] Power cycle test: 2026-08-21, over the console. Set colour #ff0000, master 30%, red
       channel 50%, green channel off; hard reset; all four came back exactly. State lives
       in the CHIP attribute store, so this is M4 as well.
@@ -114,6 +118,15 @@ useful default name for a non-bridge endpoint.
 - **Boot renders once, after the restore.** `LampState` setters render immediately, but
   nothing calls one until Matter has had its say, so a lamp that was off does not flash
   white for a second on every power-up.
+
+## Open question the first commissioning raised
+
+All three channel switches came back off after setup, while the main light still read on at
+100%. The main tile can therefore say "on" with the lamp dark. That is what independent
+channel switches mean, but it may not be what a person expects. Options if it grates:
+turning the master on could force any all-off channel set back on, or the master's reported
+on/off could follow "at least one channel on". Neither is obviously right; decide with the
+real lamp in front of you.
 
 ## Open questions
 

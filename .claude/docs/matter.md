@@ -1,8 +1,8 @@
 # Matter
 
-Implemented in `main/matter_handler.cpp`. Written, flashed and exercised on the dev board
-on 2026-08-21; **not yet commissioned into Google Home**. This is how it works and what
-VolumetricDisplay learned the hard way, so this project does not relearn it.
+Implemented in `main/matter_handler.cpp`. Written, flashed, exercised and **commissioned
+into Google Home on 2026-08-21**, on the dev board with no LEDs attached. This is how it
+works and what VolumetricDisplay learned the hard way, so this project does not relearn it.
 
 `/home/lqrslt/Projects/Zelf/VolumetricDisplay/main/matter_handler.cpp` is the older
 implementation it was cribbed from. It is a harder case (seven endpoints), so the helpers
@@ -99,6 +99,18 @@ NVS by then, so that is the whole of "the lamp comes back the way you left it".
 discriminator 0xF00: **manual pairing code 34970112332**, the same one VolumetricDisplay
 uses. No factory partition, no provisioning step. The firmware prints the code and the QR
 payload at boot.
+
+Read the payload off the device rather than trusting this file:
+`matter onboardingcodes ble` prints the QR string and the manual code, `matter config`
+prints pin, discriminator, vendor and product. Confirmed 2026-08-21: QR
+`MT:Y.K9042C00KA0648G00`, manual 34970112332, pin 20202021, discriminator 0xF00.
+
+In the Google Home app the path is **+ → Set up a device → New device**. The "Works with
+Google Home" brand search is account linking for cloud brands and will never find a Matter
+device. The commissioning window is open for 15 minutes after boot; reset the board to
+reopen it. Once commissioned, BLE advertising stops (`matter ble adv state` says disabled,
+which is the quickest confirmation that a fabric exists), and re-pairing needs
+`matter esp factoryreset`.
 
 Vendor 0xFFF1 / product 0x8000 are the test ids, and they stay that way: the test
 certification declaration is issued for exactly that pair, so a tidier looking product id

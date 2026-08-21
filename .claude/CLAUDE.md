@@ -47,11 +47,11 @@ Matter topology: endpoint 1 is the Extended Color Light (colour + master brightn
 endpoints 2, 3 and 4 are Dimmable Lights, one per channel, so a single emitter can be
 dimmed or switched off. Details in `.claude/docs/matter.md`.
 
-**Flashed and exercised on the dev board 2026-08-21**: boots, restores state, BLE
-advertising and mDNS up, console commands drive all three channels, and colour, master
-level, channel level and channel on/off all survive a hard reset. State persists in the
-CHIP attribute store, so there is no separate NVS component. **Commissioning into Google
-Home has not been tried yet.**
+**Flashed, exercised and commissioned into Google Home on 2026-08-21**: boots, restores
+state, console commands drive all three channels, colour and levels survive a hard reset,
+and the four endpoints show up in the Home app as four devices. State persists in the CHIP
+attribute store, so there is no separate NVS component. Still no LEDs attached, so nothing
+about how it *looks* is known.
 
 Builds both ways, which is the point of the `ESP_MATTER_PATH` switch: **297 KB without
 Matter**, **1.5 MB with it** (2026-08-21, IDF 5.5.4).
