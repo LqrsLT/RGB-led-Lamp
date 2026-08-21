@@ -64,13 +64,15 @@ to be so painful that a fallback is needed.
 
 ## Matter shape
 
-One endpoint: **Extended Color Light**. Clusters:
+Four endpoints: an **Extended Color Light** for the lamp, and a **Dimmable Light** per
+colour channel so each emitter can be trimmed or switched on its own.
 
-| Cluster | Carries |
-|---|---|
-| OnOff | on / off |
-| LevelControl | brightness, 1..254, linear into the driver's 0..255 |
-| ColorControl | CurrentX/CurrentY, HueSaturation, ColorTemperature |
+| Endpoint | Cluster | Carries |
+|---|---|---|
+| 1 | OnOff | on / off |
+| 1 | LevelControl | brightness, 1..254, linear into the driver's 0..255 |
+| 1 | ColorControl | CurrentX/CurrentY, HueSaturation, ColorTemperature |
+| 2, 3, 4 | OnOff + LevelControl | one channel's switch and trim, multiplying the colour |
 
 HueSaturation is added on top of the device type, which only brings xy and colour
 temperature, because Google Home's voice colours want it. `ColorCapabilities` is set by

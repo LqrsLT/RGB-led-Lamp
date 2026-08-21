@@ -13,6 +13,8 @@ the lamp to warm orange" and have it work, without being told which app to insta
 
 - The lamp commissions into Google Home from the standard pairing flow.
 - On / off, brightness, and colour all work from the Home app and from voice.
+- Each of the three channels can be dimmed or switched off on its own, so the mix can be
+  trimmed once the real emitters are in.
 - Colour mixing looks right: a fade from red to blue passes through purple, not through
   a dim brown notch. Low brightness stays smooth, not steppy.
 - State survives a power cut. Plug it back in, it comes back the way you left it.
@@ -23,8 +25,9 @@ the lamp to warm orange" and have it work, without being told which app to insta
 - **No web UI.** Deliberate call, 2026-08-21. Matter is the only control surface. The
   serial console is the debug surface. VolumetricDisplay has a web UI; this doesn't.
 - **No Wi-Fi credentials in Kconfig.** Matter commissioning provisions the network.
-- **No addressable LEDs.** Three analogue channels, one colour for the whole lamp. If
-  per-pixel ever comes up it's a different product.
+- **No addressable LEDs.** Three analogue channels, one colour for the whole lamp. Each
+  channel can be trimmed or switched off on its own from Google Home, which is calibration
+  and taste, not per-pixel control. If per-pixel ever comes up it's a different product.
 - **No battery.** Mains powered, 12 V.
 - **No animations.** A lamp, not a light show. Slow transitions between colours are in
   scope; fire and rainbow effects are not.
@@ -36,8 +39,8 @@ the lamp to warm orange" and have it work, without being told which app to insta
 | M0 | Project scaffold, hello-world firmware that fades the three channels | **done** 2026-08-21 |
 | M1 | Hardware: driver board designed, parts ordered, one channel bench-tested | next, `dev/active/hardware-design` |
 | M2 | `led_driver` component: gamma-corrected colour model, smooth transitions | **code done** 2026-08-21, `dev/active/led-driver-component`. Transitions still to do, curve unjudged until there is light |
-| M3 | Matter extended colour light, commissions into Google Home | **code done** 2026-08-21, `dev/active/matter-color-light`. Not yet commissioned |
-| M4 | State persistence in NVS, restore on boot | **covered by M3** in the Matter build: the CHIP attribute store persists it. `dev/proposed/state-persistence` stays parked for the no-Matter case |
+| M3 | Matter extended colour light, commissions into Google Home | **on hardware** 2026-08-21, `dev/active/matter-color-light`. Four endpoints, console-tested. Not yet commissioned |
+| M4 | State persistence in NVS, restore on boot | **done** 2026-08-21 via the CHIP attribute store, verified across a hard reset. `dev/proposed/state-persistence` stays parked for the no-Matter case |
 | M5 | Enclosure, permanent wiring, lives in a room | not planned yet |
 
 M1 gates everything electrical. M2 and M3 are written and build; neither can be *judged*

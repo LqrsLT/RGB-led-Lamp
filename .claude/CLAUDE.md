@@ -29,29 +29,32 @@ assumes a pinout, a strip, or a current.
 - **Style enforcement:** `.clang-format` (LLVM base, Allman braces, 4-space indent, 100 col),
   applied by the `esp-idf@claude-kit` plugin's post-edit hook.
 
-## Current state (M3 written, nothing tested on hardware)
+## Current state (M3 on hardware, not yet commissioned)
 
-The firmware is the lamp now. `main/` boots the driver, brings up Matter and hands over;
+The firmware is the lamp. `main/` boots the driver, brings up Matter and hands over;
 Google Home is the control surface and the serial console is the fallback. The M0 hue
 sweep and its raw UART reader are gone.
 
 | Piece | Does |
 |---|---|
 | `main/main.cpp` | glue only: banner, NVS, driver, Matter, console |
-| `main/lamp_state.cpp` | the one source of truth. On/off, brightness, RGB, rendered on every change |
-| `main/matter_handler.cpp` | one Extended Color Light endpoint, attribute callbacks, mirroring, restore at boot |
-| `main/lamp_console.cpp` | `lamp on \| off \| level <0-100> \| rgb <rrggbb> \| status` |
-| `components/led_driver/` | colour plus perceived brightness to three PWM duties |
+| `main/lamp_state.cpp` | the one source of truth. Lamp on/off, brightness, colour, plus each channel's own on/off and trim |
+| `main/matter_handler.cpp` | four endpoints, attribute callbacks, mirroring, restore at boot |
+| `main/lamp_console.cpp` | `lamp on \| off \| level <0-100> \| rgb <rrggbb> \| red\|green\|blue on\|off\|<0-100> \| status` |
+| `components/led_driver/` | colour, perceived brightness and a per channel gain to three PWM duties |
+
+Matter topology: endpoint 1 is the Extended Color Light (colour + master brightness),
+endpoints 2, 3 and 4 are Dimmable Lights, one per channel, so a single emitter can be
+dimmed or switched off. Details in `.claude/docs/matter.md`.
+
+**Flashed and exercised on the dev board 2026-08-21**: boots, restores state, BLE
+advertising and mDNS up, console commands drive all three channels, and colour, master
+level, channel level and channel on/off all survive a hard reset. State persists in the
+CHIP attribute store, so there is no separate NVS component. **Commissioning into Google
+Home has not been tried yet.**
 
 Builds both ways, which is the point of the `ESP_MATTER_PATH` switch: **297 KB without
-Matter**, **1.5 MB with it** (2026-08-21, IDF 5.5.4). Matter state persists in the CHIP
-attribute store, so a commissioned lamp comes back the way it was left without a separate
-NVS component.
-
-The board was last flashed with the M0 sweep on 2026-08-21 (ESP32-S3 devkit, rev v0.2,
-16 MB flash, CH343 bridge, `/dev/ttyACM0`); board specifics in
-`.claude/docs/build-and-flash.md`. **Neither the Matter build nor commissioning has been
-run on hardware yet** — that and M1 are what is left.
+Matter**, **1.5 MB with it** (2026-08-21, IDF 5.5.4).
 
 ## Where to read before acting
 

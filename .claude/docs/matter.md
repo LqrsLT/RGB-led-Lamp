@@ -1,8 +1,8 @@
 # Matter
 
-Implemented in `main/matter_handler.cpp`, written 2026-08-21 and **not yet run on
-hardware**. This is how it works and what VolumetricDisplay learned the hard way, so this
-project does not relearn it.
+Implemented in `main/matter_handler.cpp`. Written, flashed and exercised on the dev board
+on 2026-08-21; **not yet commissioned into Google Home**. This is how it works and what
+VolumetricDisplay learned the hard way, so this project does not relearn it.
 
 `/home/lqrslt/Projects/Zelf/VolumetricDisplay/main/matter_handler.cpp` is the older
 implementation it was cribbed from. It is a harder case (seven endpoints), so the helpers
@@ -24,7 +24,31 @@ inert until `ESP_MATTER_PATH` is exported.
 
 ## Topology
 
-One endpoint, `extended_color_light`. That is the whole device.
+Four endpoints: the lamp, and one per colour channel.
+
+| Endpoint | Device type | Carries |
+|---|---|---|
+| 1 | `extended_color_light` | colour, master brightness, master on/off |
+| 2 | `dimmable_light` | red channel: on/off + level |
+| 3 | `dimmable_light` | green channel: on/off + level |
+| 4 | `dimmable_light` | blue channel: on/off + level |
+
+The channel endpoints exist because Matter has no per channel concept inside a colour
+light, and the lamp needs each emitter dimmable and switchable on its own. Output is the
+product of both layers, all in linear light:
+
+```
+duty = L(master_brightness) x srgb_linear(colour) x L(channel_level)
+       x master_on x channel_on
+```
+
+`L()` is the CIE lightness curve, so a channel at 50% looks half as bright, the same as
+the master slider. Verified on the bench: white at 50% is duty 3045 on each channel, and
+red at 50% of that is 546.
+
+Google Home will show four devices. The three channels arrive as unnamed dimmable lights
+and have to be named during setup; Matter has no way to suggest a name for a non-bridge
+endpoint.
 
 The default `extended_color_light` advertises XY and colour temperature but **not**
 HueSaturation, and Google Home's voice colour handling ("set the lamp to blue") wants
@@ -52,6 +76,8 @@ mireds, 6500 K to 2000 K.
 | ColorControl CurrentX/CurrentY | `LampState.rgb` | `xy16_to_rgb`, both halves cached |
 | ColorControl CurrentHue/Saturation | `LampState.rgb` | `hue_sat_to_rgb`, sibling read from the store |
 | ColorControl ColorTemperatureMireds | `LampState.rgb` | `mireds_to_rgb` |
+| Channel endpoint OnOff | `LampState.channel_on[i]` | direct |
+| Channel endpoint CurrentLevel | `LampState.channel_level[i]` | linear, then `led_driver`'s per channel gain |
 
 The level mapping stays linear on purpose. Matter's level is what the Home app shows as a
 percentage, and the perceptual curve already lives one layer down in `led_driver`, so
@@ -89,6 +115,8 @@ matter esp lamp status
 matter esp lamp on
 matter esp lamp level 40
 matter esp lamp rgb ff8800
+matter esp lamp red 50       # one channel's trim, percent
+matter esp lamp green off    # one channel off, keeps its level
 matter esp factoryreset      # chip-shell builtin, drops the fabric
 ```
 
@@ -127,6 +155,15 @@ Handled in the code, listed so nobody undoes one by accident:
 - **Matter owns mDNS.** If anything else ever advertises a service, Matter must start first.
 - **Commissioning needs BLE**, which needs `CONFIG_BT_NIMBLE_ENABLED=y`. Already in
   `sdkconfig.defaults.matter`.
+- **`E esp_matter_feature: Feature map attribute cannot be null` at boot is esp-matter's
+  own.** It fires inside `node::create()`, before any of this project's endpoints exist,
+  so it is a root node cluster in esp-matter, not the lamp. Confirmed by the log order on
+  2026-08-21. Harmless, and not worth chasing again.
+- **esp-matter logs a banner line per attribute write.** Mirroring touches a dozen
+  attributes, and at 115200 baud that is over a tenth of a second of blocked console per
+  mirror. `matter_handler::start()` drops that tag to `ESP_LOG_WARN`; put it back with
+  `esp_log_level_set("esp_matter_attribute", ESP_LOG_INFO)` when you need to see what a
+  controller is writing.
 - **CurrentLevel is nullable**, so its null marker is 255 and a value has to be built with
   `esp_matter_nullable_uint8(nullable<uint8_t>(v))`. A plain `esp_matter_uint8` is a type
   mismatch the stack rejects with `ESP_ERR_INVALID_ARG`.

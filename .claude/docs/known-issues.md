@@ -62,6 +62,15 @@ Live list. Add to it when something costs more than ten minutes.
 See `.claude/docs/matter.md` — partial attribute writes, `on_level`, deferred persistence,
 callback re-entry. All four are known VolumetricDisplay bugs; do not rediscover them.
 
+- **`E esp_matter_feature: Feature map attribute cannot be null` at boot is esp-matter's,
+  not ours.** It fires inside `node::create()`, before this project creates any endpoint,
+  so it comes from a root node cluster in esp-matter itself. Confirmed by log order on
+  2026-08-21 with markers either side. Harmless. Do not go looking for it in
+  `matter_handler.cpp` again.
+- **esp-matter prints a banner line per attribute write** (`esp_matter_attribute`, at
+  INFO). Mirroring lamp state touches a dozen attributes, and at 115200 baud that is over
+  a tenth of a second of blocked console each time. `matter_handler::start()` drops that
+  tag to WARN; raise it again with `esp_log_level_set` when you need the trace.
 - **One reader per console UART.** With `CONFIG_ENABLE_CHIP_SHELL=y` the chip shell owns
   UART0. A second reader (`uart_read_bytes`, an `esp_console` REPL) eats half the
   characters and both look broken. `lamp_console.cpp` picks one or the other, never both.

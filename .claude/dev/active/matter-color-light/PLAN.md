@@ -16,6 +16,35 @@ plumbing that makes this look good.
 - `LampState` in `main/` is the single source of truth. The Matter attribute store mirrors
   it, and `led_driver` renders it.
 
+## Topology change, 2026-08-21
+
+The user wants per LED control from Google Home: tune the brightness of each of the three
+channels, and be able to switch one off. That reverses the "one endpoint is the honest
+model" decision below, deliberately and with the reason on record.
+
+```
+endpoint 1  extended_color_light   colour, master brightness, master on/off
+endpoint 2  dimmable_light         red channel:   on/off + level
+endpoint 3  dimmable_light         green channel: on/off + level
+endpoint 4  dimmable_light         blue channel:  on/off + level
+```
+
+Output per channel, all in linear light:
+
+```
+duty = L(master_brightness) x srgb_linear(colour) x L(channel_level)
+       x master_on x channel_on
+```
+
+`L()` is the CIE lightness curve `led_driver` already uses, so a channel set to 50% looks
+half as bright, the same as the master slider. The channel gain is a second multiplier
+inside `led_driver`, which is also where the per-channel calibration from M1 will land;
+the two multiply and stay separate.
+
+Google Home will show four devices. The three channels arrive as unnamed dimmable lights
+and have to be named in the app during setup. Matter has no way to hand a controller a
+useful default name for a non-bridge endpoint.
+
 ## Steps
 
 - [x] `source ~/esp-matter/export.sh` and confirm a clean build with the Matter deps in.
@@ -33,16 +62,27 @@ plumbing that makes this look good.
       writes the store without firing the callback at all.
 - [x] Remove the hue sweep and the raw UART reader from `main.cpp`. Control now comes from
       Matter, with a `lamp` command set on the console as the fallback.
+- [x] Flash and boot the Matter build. 2026-08-21: boots, restores state, BLE advertising,
+      mDNS commissionable, console up.
+- [x] Per channel endpoints: three dimmable lights, level and on/off each, folded into
+      `led_driver` as a per channel gain.
 - [ ] Commission into Google Home. Test from the app: on/off, brightness slider, colour
-      wheel, colour temperature.
+      wheel, colour temperature, and each channel's own slider and switch.
+- [x] Power cycle test: 2026-08-21, over the console. Set colour #ff0000, master 30%, red
+      channel 50%, green channel off; hard reset; all four came back exactly. State lives
+      in the CHIP attribute store, so this is M4 as well.
 - [ ] Test by voice: "turn the lamp blue", "dim the lamp to 20%", "make the lamp warmer".
+- [ ] Name the three channel endpoints in the Home app and check they are distinguishable.
 - [x] Decide on test setup params vs a real factory partition, and write down which.
 
 ## Decisions
 
-- One endpoint, not several. VolumetricDisplay needed seven because Google Home has no UI
-  for the Mode Select cluster and each animation had to be its own addressable thing. A
-  lamp has no modes. One endpoint is the honest model.
+- ~~One endpoint, not several.~~ **Reversed 2026-08-21.** One endpoint is the honest model
+  for a lamp with one colour, but the user wants to tune and switch the three LEDs
+  individually, and Matter has no per channel concept inside a colour light. Three extra
+  dimmable lights is the only way a controller can address them. VolumetricDisplay's
+  reason for many endpoints was different (no Google Home UI for Mode Select); the shape
+  is the same.
 - No web UI as a fallback control surface — see `.claude/docs/product.md` non-goals.
 - **`attribute::report()` instead of a suppress flag.** esp-matter has `report()`, which
   writes the attribute store and marks the value dirty for subscribers but never calls the
@@ -85,6 +125,17 @@ plumbing that makes this look good.
   `report_state()` pushes both xy and hue/sat back so either colour mode reads right, but
   it deliberately leaves `ColorMode` alone. Watch whether a controller ever shows a stale
   colour after a console change.
+
+## Verified on the bench, 2026-08-21
+
+- Boots, restores state, BLE advertising and mDNS commissionable, console up.
+- `lamp rgb ff0000` zeroes green and blue duty; `lamp red 50` gives duty 546 against
+  white's 3045, which is the CIE curve doing what it should; `lamp red off` gives 0 and
+  keeps the level for when it comes back.
+- Everything survives a hard reset.
+- The `Feature map attribute cannot be null` error at boot comes from inside
+  `node::create()`, before any of this project's endpoints exist. It is esp-matter's own,
+  not the lamp's.
 
 ## Blocked on
 

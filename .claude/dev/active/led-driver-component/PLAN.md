@@ -50,8 +50,9 @@ space.
 - Public surface stays small:
   ```cpp
   std::expected<void, LED_ERRORS> init(const Config& cfg);
-  void set_rgb(uint8_t red, uint8_t green, uint8_t blue);   // colour, sRGB
+  void set_rgb(uint8_t red, uint8_t green, uint8_t blue);    // colour, sRGB
   void set_brightness(uint8_t level);                        // perceived, 0..255
+  void set_channel_gain(Channel channel, uint8_t level);     // per channel trim, 0..255
   ```
 - Config comes from the caller, not from Kconfig directly, so the component stays reusable
   and `main/` remains the only thing that reads `CONFIG_LAMP_*`.
@@ -61,12 +62,17 @@ space.
 - [x] Component scaffold, LEDC init moved out of `main.cpp`.
 - [x] CIE L* lookup table for brightness, sRGB lookup table for colour.
 - [x] 14-bit resolution, PWM default dropped to 500 Hz for the PT4115.
-- [x] `main.cpp` ramps brightness 0 → 100% → 0 continuously, so the curve can be judged by
-      eye against a wired channel.
+- [x] Bench control of the curve. The M0 auto-ramp was replaced on 2026-08-21 by console
+      commands (`lamp level 25`, `lamp rgb ff0000`, `lamp red 50`), which are better for
+      judging the curve because each step can be held and measured.
 - [ ] Bench check: does the ramp *look* even, or does it still rush one end?
 - [ ] Find the lowest level that still lights, at 500 Hz. That is the PT4115's floor, and
       it sets whether the bottom of the curve is reachable at all.
-- [ ] Per-channel scaling from Kconfig, once M1 measures relative brightness.
+- [x] Per-channel gain in the driver (`set_channel_gain`), on the same CIE curve as the
+      master brightness. Matter drives it from one dimmable light endpoint per channel.
+- [ ] Per-channel *calibration* from Kconfig, once M1 measures relative brightness. That
+      is a second factor: it multiplies the user's gain rather than replacing it, so the
+      lamp can be trimmed to white without the sliders lying about where they are.
 - [ ] Transition engine: target/current split so colour changes ease instead of snapping.
 
 ## Decisions
@@ -94,4 +100,5 @@ space.
 
 ## Blocked on
 
-Per-channel scaling needs M1's measurements. Everything else is done or bench-testable now.
+Per-channel calibration needs M1's measurements. Everything else is done or bench-testable
+now, and the per channel gain it will multiply into already exists.
