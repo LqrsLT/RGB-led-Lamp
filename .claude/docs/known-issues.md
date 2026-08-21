@@ -13,6 +13,18 @@ Live list. Add to it when something costs more than ten minutes.
   otherwise. The error message names the fix; read it rather than guessing.
 - **First Matter build is very slow** and jumps the binary past 1 MB. Not a regression.
 
+## Flashing
+
+- **Console on the wrong USB path.** The bench board reaches the host through a CH343
+  UART bridge, not the S3's native USB. With `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y` the
+  logs go out GPIO 19/20 and the board looks dead while running perfectly. Console must
+  stay `CONFIG_ESP_CONSOLE_UART_DEFAULT=y`. Cost this project one silent flash.
+- **A plain `cat /dev/ttyACM0` misses the banner** — the board has already booted by the
+  time the read starts. Pulse RTS to reset while reading; snippet in
+  `.claude/docs/build-and-flash.md`.
+- **`Detected size(16384k) larger than ... (4096k)`** is expected: 16 MB chip, 4 MB build
+  config, 4 MB partition layout. Not a fault.
+
 ## Hardware (anticipated, nothing measured yet)
 
 - **Floating MOSFET gates.** Between power-on and LEDC init the gate is undriven and the

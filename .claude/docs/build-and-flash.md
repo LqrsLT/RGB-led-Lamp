@@ -85,5 +85,51 @@ xtensa-esp32s3-elf-addr2line -e build/RGBLedLamp.elf 0x40123456
 
 ## Known-good build
 
-2026-08-21, IDF 5.5.4, no Matter: `RGBLedLamp.bin` = 0x2de40 (~187 KB), 90% free in the
-1.9 MB ota_0 partition.
+2026-08-21, IDF 5.5.4, no Matter: `RGBLedLamp.bin` = 0x30920 (~199 KB), 90% free in the
+1.9 MB ota_0 partition. Flashed and booted on the dev board the same day, banner and hue
+sweep both confirmed over serial.
+
+## The dev board
+
+An ESP32-S3 devkit is on `/dev/ttyACM0`. What the ROM and esptool report:
+
+| | |
+|---|---|
+| Chip | ESP32-S3 (QFN56), revision v0.2 |
+| Flash | 16 MB |
+| PSRAM | 8 MB embedded, octal (AP_3v3) |
+| USB | CH343 USB-serial bridge (`1a86:55d3`), **not** the S3's native USB |
+| MAC | 24:58:7c:da:7a:74 |
+
+Two consequences, both already handled in `sdkconfig.defaults`:
+
+- **Console is UART0** (`CONFIG_ESP_CONSOLE_UART_DEFAULT=y`), on GPIO 43/44, which is what
+  the CH343 is wired to. Selecting `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG` instead sends every
+  log line to GPIO 19/20, which no cable is attached to — the board boots fine and looks
+  dead.
+- **The build says 4 MB flash** while the chip has 16 MB, so the bootloader logs
+  `Detected size(16384k) larger than the size in the binary image header(4096k)`. Harmless:
+  the 4 MB layout is what `partitions.csv` is sized for, and it runs on any module. Grow
+  both together if the extra space is ever wanted.
+
+The octal PSRAM occupies GPIO 33-37 on this module, so those are unavailable for channels.
+The Kconfig defaults (4, 5, 6) are clear of it.
+
+## Capturing a boot log without an interactive monitor
+
+`idf.py monitor` needs a terminal. To grab the banner from a script, pulse the reset line
+and read, since the board has usually finished booting before a plain `cat` starts:
+
+```python
+import serial, time
+s = serial.Serial("/dev/ttyACM0", 115200, timeout=0.2)
+s.dtr = False        # GPIO0 stays high, so it boots normally
+s.rts = True         # EN low, chip in reset
+time.sleep(0.15)
+s.rts = False        # release, chip boots
+end = time.time() + 6
+out = bytearray()
+while time.time() < end:
+    out += s.read(4096)
+print(out.decode("utf-8", "replace"))
+```

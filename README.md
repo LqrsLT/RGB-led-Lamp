@@ -6,7 +6,8 @@ no vendor app, no web UI. Just a lamp that is the colour you asked for.
 
 ## Status
 
-**M0 — scaffold.** The firmware builds and flashes; the hardware is not built yet.
+**M0 — scaffold, flashed and booting.** The lamp hardware is not built yet; the firmware
+runs on an ESP32-S3 devkit today.
 
 `main/main.cpp` logs a boot banner and sweeps the three channels through a hue cycle. That
 sweep doubles as the bench test: wire a channel, flash, watch it fade.
@@ -26,13 +27,13 @@ Plans live in `.claude/dev/` — `active/hardware-design/PLAN.md` is the live on
 
 | | |
 |---|---|
-| MCU | ESP32-S3, 4 MB flash assumed (board not chosen) |
+| MCU | ESP32-S3 devkit on the bench (rev v0.2, 16 MB flash, CH343 bridge) |
 | Channels | 3 × 12 V, red / green / blue, independently dimmed |
 | Switching | Low-side logic-level N-channel MOSFETs, one per channel |
 | PWM | LEDC, one shared timer, 13-bit at 4 kHz |
 | Default pins | GPIO 4 (red), 5 (green), 6 (blue) — all Kconfig-overridable |
 
-Nothing above is bought or measured yet. `.claude/docs/hardware.md` separates the decided
+Only the MCU exists so far — no driver board, no strips, nothing measured. `.claude/docs/hardware.md` separates the decided
 from the open, including the pins that are not free on an ESP32-S3.
 
 ## Build

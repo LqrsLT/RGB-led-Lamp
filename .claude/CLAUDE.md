@@ -28,8 +28,10 @@ assumes a pinout, a strip, or a current.
 ## Current state (M0)
 
 Scaffold plus a hello-world firmware: `main/main.cpp` logs a boot banner and sweeps the
-three channels through a hue cycle. That sweep is the hardware bench test — flash it, wire
-a channel, watch it fade. Last known-good build 2026-08-21: 187 KB, 90% free.
+three channels through a hue cycle. That sweep is the hardware bench test — wire a channel,
+flash, watch it fade. **Flashed and booted 2026-08-21** on an ESP32-S3 devkit (rev v0.2,
+16 MB flash, CH343 bridge, `/dev/ttyACM0`): 199 KB binary, 90% free, banner and sweep both
+confirmed over serial. Board specifics in `.claude/docs/build-and-flash.md`.
 
 The roadmap M0..M5 lives in `.claude/docs/product.md`. M1 (hardware) blocks everything
 electrical; M2 (`led_driver`) and M3 (Matter) can be written before the parts arrive.
