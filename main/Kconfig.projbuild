@@ -34,11 +34,18 @@ menu "RGB LED Lamp"
 
     config LAMP_PWM_FREQ_HZ
         int "PWM frequency (Hz)"
-        default 4000
-        range 100 20000
+        default 500
+        range 100 4882
         help
-            Above ~2 kHz there is no visible flicker and no audible whine from
-            the strip. The resolution is fixed at 13 bits, so freq * 8192 must
-            stay under the 80 MHz APB clock: 9765 Hz is the ceiling.
+            Low is better here. A PT4115 dims 5000:1 at 100 Hz but only 25:1 at
+            20 kHz, where its minimum duty is 4% - too high for a saturated
+            colour or a dim setting, both of which need a channel near zero.
+
+            The floor is flicker: below a couple of hundred Hz it shows up in
+            peripheral vision and on a phone camera. 500 Hz is the starting
+            point, to be confirmed on the bench.
+
+            The ceiling is resolution. At 14 bits, freq * 16384 must stay under
+            the 80 MHz APB clock, so 4882 Hz is the hard limit.
 
 endmenu

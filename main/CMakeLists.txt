@@ -1,5 +1,5 @@
 set(srcs "main.cpp")
-set(reqs esp_driver_ledc nvs_flash spi_flash)
+set(reqs led_driver nvs_flash spi_flash)
 
 # Matter joins the build only when ESP_MATTER_PATH is exported. Until the
 # Matter layer is written this is just forward wiring.
