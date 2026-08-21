@@ -5,6 +5,9 @@
 #include <esp_log.h>
 
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <driver/uart.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -13,9 +16,9 @@ static const char* TAG = "lamp";
 namespace
 {
 
-    // Full white while the brightness ramp is the thing under test. The channels
-    // are not balanced against each other yet, so this will not be a neutral white
-    // until M1 measures the real emitters.
+    // Full white while brightness is the thing under test. The channels are not
+    // balanced against each other yet, so this will not be a neutral white until
+    // the real emitters are measured.
     constexpr uint8_t COLOUR_RED   = 255;
     constexpr uint8_t COLOUR_GREEN = 255;
     constexpr uint8_t COLOUR_BLUE  = 255;
@@ -24,6 +27,19 @@ namespace
     // is 3.8 seconds each way, slow enough to see where the ramp is uneven.
     constexpr uint32_t RAMP_STEP_MS = 15;
 
+    // Hold at black for a beat each cycle, so "off" is visibly distinct from
+    // "very dim" and the bottom of the curve can be judged.
+    constexpr uint32_t OFF_HOLD_MS = 1000;
+
+    // 256 steps at 15 ms is 66 lines a second, which is unreadable. Every 16th
+    // level is about four lines a second.
+    constexpr int LOG_EVERY_LEVELS = 16;
+
+    // Console input. The read timeout doubles as the ramp's pacing.
+    constexpr uart_port_t CONSOLE_UART = UART_NUM_0;
+    constexpr int CONSOLE_RX_BUF       = 256;
+    constexpr size_t INPUT_MAX         = 8;
+
 // A Kconfig bool that is off is not defined at all, so it can only be read by
 // the preprocessor. Hoist it into a constant the rest of the file can use.
 #if CONFIG_LAMP_ACTIVE_LOW
@@ -31,6 +47,31 @@ namespace
 #else
     constexpr bool ACTIVE_LOW = false;
 #endif
+
+    // Percent of perceived brightness, 0..100, to the driver's 0..255 level.
+    uint8_t percent_to_level(int percent)
+    {
+        if (percent < 0)
+        {
+            percent = 0;
+        }
+        if (percent > 100)
+        {
+            percent = 100;
+        }
+        return static_cast<uint8_t>((percent * 255 + 50) / 100);
+    }
+
+    void log_setting(int percent, uint8_t level)
+    {
+        const uint32_t duty = LED_DRIVER::channel_duty_red();
+        ESP_LOGI(TAG,
+                 "%3d%% brightness -> level %3u -> duty %5lu of 16383 (%2lu%% duty)",
+                 percent,
+                 level,
+                 static_cast<unsigned long>(duty),
+                 static_cast<unsigned long>(duty * 100 / 16383));
+    }
 
     void log_boot_banner()
     {
@@ -58,25 +99,68 @@ namespace
                  ACTIVE_LOW ? "active low" : "active high");
     }
 
-    // Show what the perceptual curve actually does, so the numbers can be checked
-    // against a meter instead of taken on trust.
+    // Show what the perceptual curve does across its range, so the numbers can be
+    // checked against a meter instead of taken on trust.
     void log_brightness_curve()
     {
-        constexpr uint8_t SAMPLES[] = {0, 26, 64, 128, 191, 255};
+        constexpr int SAMPLES[] = {0, 10, 25, 50, 75, 100};
 
         LED_DRIVER::set_rgb(COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE);
-        for (uint8_t level : SAMPLES)
+        for (int percent : SAMPLES)
         {
+            const uint8_t level = percent_to_level(percent);
             LED_DRIVER::set_brightness(level);
-            const uint32_t duty = LED_DRIVER::channel_duty_red();
-            ESP_LOGI(TAG,
-                     "level %3u (%3u%% perceived) -> duty %5lu (%2lu%%)",
-                     level,
-                     static_cast<unsigned>(level * 100 / 255),
-                     static_cast<unsigned long>(duty),
-                     static_cast<unsigned long>(duty * 100 / 16383));
+            log_setting(percent, level);
         }
         LED_DRIVER::set_brightness(0);
+    }
+
+    void log_help()
+    {
+        ESP_LOGI(TAG, "type a number 0-100 and press enter to hold that brightness");
+        ESP_LOGI(TAG, "type r to resume the automatic ramp");
+    }
+
+    esp_err_t console_init()
+    {
+        return uart_driver_install(CONSOLE_UART, CONSOLE_RX_BUF, 0, 0, nullptr, 0);
+    }
+
+    // Collects characters until a newline. Returns true when a complete line is
+    // ready in out. Blocks for at most wait_ms, which paces the caller's loop.
+    bool console_read_line(char* out, size_t out_size, uint32_t wait_ms)
+    {
+        static char buffer[INPUT_MAX + 1] = {};
+        static size_t used                = 0;
+
+        uint8_t ch = 0;
+        int got    = uart_read_bytes(CONSOLE_UART, &ch, 1, pdMS_TO_TICKS(wait_ms));
+        if (got != 1)
+        {
+            return false;
+        }
+
+        if (ch == '\r' || ch == '\n')
+        {
+            if (used == 0)
+            {
+                return false;
+            }
+            buffer[used] = '\0';
+            strncpy(out, buffer, out_size - 1);
+            out[out_size - 1] = '\0';
+            used              = 0;
+            return true;
+        }
+
+        // Anything longer than a three digit number is a mistake. Start over
+        // rather than silently truncating.
+        if (used >= INPUT_MAX)
+        {
+            used = 0;
+        }
+        buffer[used++] = static_cast<char>(ch);
+        return false;
     }
 
 }  // namespace
@@ -102,17 +186,52 @@ extern "C" void app_main(void)
 
     log_brightness_curve();
 
-    ESP_LOGI(TAG,
-             "ramping 0 to 100%% and back, %lu ms per level",
-             static_cast<unsigned long>(RAMP_STEP_MS));
+    if (esp_err_t err = console_init(); err != ESP_OK)
+    {
+        ESP_LOGW(TAG, "console input unavailable: %s, ramping only", esp_err_to_name(err));
+    }
+    log_help();
 
     LED_DRIVER::set_rgb(COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE);
 
-    int level = 0;
-    int step  = 1;
+    bool ramping = true;
+    int level    = 0;
+    int step     = 1;
+
     while (true)
     {
+        char line[INPUT_MAX + 1] = {};
+        if (console_read_line(line, sizeof(line), RAMP_STEP_MS))
+        {
+            if (line[0] == 'r' || line[0] == 'R')
+            {
+                ramping = true;
+                level   = 0;
+                step    = 1;
+                ESP_LOGI(TAG, "ramping");
+            }
+            else
+            {
+                const int percent  = atoi(line);
+                const uint8_t held = percent_to_level(percent);
+                ramping            = false;
+                LED_DRIVER::set_brightness(held);
+                log_setting(percent, held);
+            }
+            continue;
+        }
+
+        if (!ramping)
+        {
+            continue;
+        }
+
         LED_DRIVER::set_brightness(static_cast<uint8_t>(level));
+
+        if (level % LOG_EVERY_LEVELS == 0 || level == 255)
+        {
+            log_setting(level * 100 / 255, static_cast<uint8_t>(level));
+        }
 
         level += step;
         if (level >= 255)
@@ -124,8 +243,10 @@ extern "C" void app_main(void)
         {
             level = 0;
             step  = 1;
-        }
 
-        vTaskDelay(pdMS_TO_TICKS(RAMP_STEP_MS));
+            LED_DRIVER::set_brightness(0);
+            ESP_LOGI(TAG, "off for %lu ms", static_cast<unsigned long>(OFF_HOLD_MS));
+            vTaskDelay(pdMS_TO_TICKS(OFF_HOLD_MS));
+        }
     }
 }
