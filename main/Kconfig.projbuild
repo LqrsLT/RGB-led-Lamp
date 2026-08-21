@@ -4,31 +4,36 @@ menu "RGB LED Lamp"
 
         config LAMP_GPIO_RED
             int "Red channel GPIO"
-            default 4
+            default 40
             help
-                GPIO driving the red channel's MOSFET gate. Avoid the strapping
-                pins (0, 3, 45, 46), the USB pins (19, 20) and the flash/PSRAM
-                pins (26-32, and 33-37 on octal-PSRAM modules).
+                GPIO driving the red channel's PT4115 DIM pin. Avoid the
+                strapping pins (0, 3, 45, 46), UART0 (43, 44), the flash pins
+                (26-32) and, on this board, the octal PSRAM pins (33-37).
+
+                40, 41 and 42 are the JTAG pins (MTDO, MTDI, MTMS). Safe at
+                boot and fine as outputs; using them only costs external JTAG
+                debugging, which this project does not use.
 
         config LAMP_GPIO_GREEN
             int "Green channel GPIO"
-            default 5
+            default 41
             help
-                GPIO driving the green channel's MOSFET gate.
+                GPIO driving the green channel's PT4115 DIM pin.
 
         config LAMP_GPIO_BLUE
             int "Blue channel GPIO"
-            default 6
+            default 42
             help
-                GPIO driving the blue channel's MOSFET gate.
+                GPIO driving the blue channel's PT4115 DIM pin.
 
         config LAMP_ACTIVE_LOW
             bool "Channels are active low"
             default n
             help
-                Enable for a high-side P-MOSFET or an inverting gate driver,
-                where a low output turns the channel on. Leave off for the
-                usual low-side N-MOSFET wiring.
+                Enable for an inverting driver, where a low output turns the
+                channel on. Leave off for a PT4115 driven straight from a GPIO:
+                its DIM pin is active high, needing 2.5 V or more for full
+                current.
 
     endmenu
 
