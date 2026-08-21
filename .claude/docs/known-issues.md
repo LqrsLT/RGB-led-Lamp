@@ -27,16 +27,22 @@ Live list. Add to it when something costs more than ten minutes.
 
 ## Hardware (anticipated, nothing measured yet)
 
-- **Floating MOSFET gates.** Between power-on and LEDC init the gate is undriven and the
-  channel can sit anywhere. Pulldown on every gate.
-- **PWM frequency vs whine.** Under ~2 kHz some strips and cheap PSUs are audible. 4 kHz
-  is the default for that reason. If it whines anyway, the supply is the suspect.
+- **Floating PT4115 DIM pin means FULL BRIGHTNESS.** DIM has an internal pull-up to a 5 V
+  rail, so an undriven GPIO — during reset, before LEDC init, on an unprogrammed board —
+  turns the channel fully on. Every DIM pin needs a 10 kΩ pulldown to GND.
+- **PWM frequency vs dimming depth.** The PT4115 manages 5000:1 dimming at 100 Hz but only
+  25:1 at 20 kHz, where the minimum duty is 4%. Too fast and every saturated colour and
+  every dim setting becomes impossible. Target ~500 Hz, verify on the bench.
+- **A capacitor on the module's DIM pin** (some PT4115 boards fit one) makes PWM sluggish
+  and destroys low-duty response. Check before blaming the firmware.
 - **Perceived brightness is not duty.** 50% duty does not look half as bright. Without
   gamma correction the bottom of a fade is steppy and the top is flat. This is `led_driver`'s
   job, see `dev/proposed/led-driver-component`.
-- **Channels are not equally bright.** Green LEDs are typically far more efficient than
-  red or blue at the same current, so equal duty is not white. Needs per-channel scaling
-  measured against the actual strip.
+- **Channels are not equally bright.** At equal current the three Cree emitters differ in
+  both efficiency and how the eye weights them, so equal duty is not white. Needs
+  per-channel scaling measured against the real LEDs.
+- **Red thermal droop.** AlInGaP red loses output as it heats far more than green or blue.
+  A lamp that drifts colour as it warms up is a thermal problem, not a firmware one.
 
 ## Matter
 

@@ -1,62 +1,189 @@
-# Hardware design — 3-channel 12 V driver
+# Hardware design — one 12 V rail, three PT4115 channels
 
 ## Why
 
-The firmware scaffold builds and flashes, but there is nothing to light up. Everything
-after M1 (colour model, Matter, persistence) can be written blind but cannot be judged
-without light. This is the blocking workstream.
+The firmware runs on a bare devkit and there is nothing to light. This plan defines the
+electrical design end to end: one 12 V brick feeds both the LEDs and the ESP32-S3, three
+PT4115 constant-current drivers set the current per colour, and three GPIOs dim them by
+PWM. No code changes until this is settled and one channel is measured on the bench.
 
-## Approach
+## What we have
 
-- One ESP32-S3 board, three low-side N-channel MOSFETs, one 12 V supply shared with the
-  board's own power.
-- Logic-level MOSFETs so the 3.3 V GPIO drives the gate directly. No gate driver IC.
-- Gate resistor per channel to tame the switching edge, pulldown per channel so the lamp
-  is dark while the ESP32 boots or is unplugged.
-- Build one channel on a breadboard first, measure it, then commit to three on perfboard.
-- Firmware side needs nothing new: the hello-world hue sweep in `main/main.cpp` is the
-  bench test. Wire it up, flash, watch it fade.
+| Thing | Detail |
+|---|---|
+| PSU | 12 V, 2 A (24 W) |
+| Drivers | 3 × PT4115, one per colour |
+| LEDs | Cree, star-mounted — high-power emitters, XP-E2 class assumed |
+| MCU | ESP32-S3 devkit, CH343 bridge, on `/dev/ttyACM0` |
+
+The star mounting confirms these are bare emitters, not 12 V strips, so the PT4115 is the
+right part: it is a step-down constant-current driver and wants an LED string well below
+the input voltage. A 12 V strip would have been the wrong load for it.
+
+## Architecture
+
+```
+                    ┌─── fuse 1 A ───┬──────────────┬──────────────┬──────────────┐
+  12 V 2 A ─────────┤                │              │              │              │
+                    │           [PT4115 #1]    [PT4115 #2]    [PT4115 #3]   [12V→5V buck]
+                 220 µF bulk         │              │              │         (MP1584 etc)
+                    │             RED star      GREEN star     BLUE star         │
+                    │                                                        Schottky
+                    │                                                            │
+                    │              DIM ▲          DIM ▲          DIM ▲       5 V pin
+                    │                  │              │              │            │
+                    └──── GND ─────────┴──────────────┴──────────────┴──── ESP32-S3 devkit
+                         (star point)  │              │              │      (onboard LDO
+                                    GPIO 4         GPIO 5         GPIO 6    makes 3.3 V)
+                                    + 10k↓         + 10k↓         + 10k↓
+```
+
+One ground, one star point at the PSU input. The PT4115 is a switching buck; its return
+currents should not travel down the same wire the ESP32 uses as its ground reference.
+
+## The DIM drive — answering the 3.3 V question
+
+3.3 V is enough. From the PT4115 datasheet:
+
+| Parameter | Value |
+|---|---|
+| `V_DIM_H`, full LED current | ≥ 2.5 V |
+| `V_DIM_L`, output off | ≤ 0.3 V |
+| DIM absolute maximum | −0.3 to 6 V |
+| PWM dimming frequency | 100 Hz to 50 kHz |
+| LED current under PWM | `I = 0.1 × D / Rs` |
+
+A 3.3 V push-pull GPIO sits above the 2.5 V threshold and well under the 6 V limit. No
+level shifter, no transistor, direct connection.
+
+Two consequences that are not optional:
+
+**Every DIM pin gets a 10 kΩ pulldown to GND.** DIM has an internal pull-up to a 5 V rail
+(this datasheet quotes 200 kΩ in the parameter table and 1.2 MΩ in the body text — either
+way it pulls up). A floating DIM means **full brightness**, which is what happens between
+power-on and the moment the firmware configures its GPIOs, and any time the ESP32 is in
+reset. A 10 kΩ pulldown against a 200 kΩ pull-up holds DIM at 5 × 10/210 = **0.24 V**,
+under the 0.3 V off threshold. Against 1.2 MΩ it is 0.04 V. Costs the GPIO 0.33 mA when
+driving high. Cheap insurance against a lamp that blinds you on every reset.
+
+**PWM frequency must be low.** The dimming ratio collapses as frequency rises:
+
+| PWM frequency | Minimum duty | Dimming ratio |
+|---|---|---|
+| 100 Hz | 0.02% | 5000:1 |
+| 20 kHz | 4% | 25:1 |
+
+At 20 kHz the dimmest a channel can go is 4%, which kills every deep or subtle colour —
+saturated blue needs red and green near zero, and a dim warm white needs blue near zero.
+Target **~500 Hz**: deep enough to dim properly, fast enough not to flicker visibly or on
+a phone camera. The firmware default is currently 4 kHz and is wrong; changing it is the
+first code task after this plan lands, not part of it.
+
+## Setting the current
+
+`I_LED = 0.1 / Rs`, with `Rs ≥ 0.082 Ω`.
+
+| Target | Rs (E24) | Actual | Rs dissipation |
+|---|---|---|---|
+| 350 mA | 0.30 Ω | 333 mA | 33 mW |
+| 500 mA | 0.20 Ω | 500 mA | 50 mW |
+| 700 mA | 0.15 Ω | 667 mA | 67 mW |
+
+A 1/4 W resistor covers all three. If the PT4115s are pre-built modules, Rs is already
+fitted — read it off the board before assuming anything, 0.15 Ω and 0.33 Ω are both common.
+
+Start at **350 mA**. XP-E2 emitters are rated to 1 A, but current is heat, and heat on a
+20 mm star with no heatsink is how you cook an LED. Raise it later with a thermal answer,
+not before.
+
+## Power budget
+
+Cree XP-E2 forward voltages, from the datasheet at 1 A: red 2.65 V, green 3.7 V, blue
+3.4 V. At 350 mA they sit lower — roughly 2.2 / 3.3 / 3.1 V. Buck efficiency taken as 90%.
+
+At 350 mA per channel:
+
+| Load | Power | Current from 12 V |
+|---|---|---|
+| Red | 0.77 W → 0.86 W in | 71 mA |
+| Green | 1.16 W → 1.28 W in | 107 mA |
+| Blue | 1.09 W → 1.21 W in | 101 mA |
+| ESP32-S3 (0.5 A at 3.3 V worst case, through LDO + buck at 85%) | 2.9 W | 245 mA |
+| **Total** | | **~0.53 A** |
+
+That is 26% of the 2 A brick. Even at 700 mA per channel the total lands near 0.84 A. The
+supply is not the constraint here — **thermal management on the stars is**. Size the fuse
+at 1 A, comfortably above the real draw and well under the brick's rating.
+
+## Powering the ESP32 from the same rail
+
+12 V → 5 V buck module (MP1584EN or similar adjustable, 3 A rating is plenty) → Schottky
+diode → the devkit's 5 V pin → the board's own LDO makes 3.3 V.
+
+Why through the 5 V pin rather than 3.3 V directly: it uses the board's existing regulator
+and protection, and it is the path the devkit is designed for. Feeding 3V3 directly
+back-drives the LDO and fights with USB.
+
+**The Schottky matters.** During development USB is plugged in for flashing while the 12 V
+rail is also live — two sources on one node. A series Schottky (SS34 class) from the buck
+output to the 5 V pin stops USB back-feeding the buck. Trim the buck so that after the
+~0.4 V drop the board sees **5.1–5.2 V**, slightly above USB's ~4.9 V, so the 12 V rail
+wins whenever it is present and USB takes over when it is not.
 
 ## Steps
 
-- [ ] Pick the LED strips. Three single-colour 12 V runs, or one common-anode RGB strip?
-      Record the current draw per channel at full brightness.
-- [ ] Pick the MOSFET from that current. Logic-level Vgs(th), Rds(on) low enough that it
-      runs cool without a heatsink at the measured current. IRLZ44N or AO3400-class
-      depending on scale.
-- [ ] Pick the S3 board. DevKitC-1 unless there is a reason not to — it has the USB
-      serial path and a 5 V input already.
-- [ ] Decide board power: buck off the 12 V rail, or separate USB. USB while developing
-      is fine; the final unit should be one plug.
-- [ ] Size the fuse for the 12 V rail.
-- [ ] Breadboard **one** channel. Confirm: full on is fully bright, full off is fully
-      dark, no whine at 4 kHz, MOSFET stays cool after ten minutes at full duty.
-- [ ] Confirm the GPIO choice against the real board's silkscreen. Update the Kconfig
-      defaults if 4 / 5 / 6 are not free.
-- [ ] Build all three channels. Run the hue sweep. Look for: does a red-to-blue fade pass
-      through a convincing purple, or does it dip dark in the middle?
-- [ ] Measure relative channel brightness at equal duty. Write the numbers into
-      `.claude/docs/hardware.md` — M2's per-channel scaling needs them.
-- [ ] Update `.claude/docs/hardware.md`: replace every "open question" with a measured
-      answer and a part number.
+Bench first, then build. Do not skip to three channels.
+
+- [ ] Identify the exact Cree part on the stars. XP-E2? XP-G? The bin code sets Vf and the
+      current ceiling. Photograph the star and record it in `.claude/docs/hardware.md`.
+- [ ] Read Rs off one PT4115 module and work out what current it is already set to.
+- [ ] Inspect the module's DIM pin for a fitted capacitor. Some boards add one for analog
+      dimming or soft start; it makes PWM sluggish and destroys low-duty response. Remove
+      it if present.
+- [ ] Wire **one** channel: 12 V → PT4115 → red star, DIM to GPIO 4 with its 10 kΩ pulldown,
+      grounds common with the ESP32.
+- [ ] Power up with the ESP32 held in reset. Confirm the channel stays **dark** — this
+      proves the pulldown beats the internal pull-up.
+- [ ] Flash the existing hue sweep. Confirm the channel fades rather than steps.
+- [ ] Sweep PWM frequency by hand: 200 Hz, 500 Hz, 1 kHz, 4 kHz. At each, find the lowest
+      duty that still lights. Record the numbers — they decide the firmware default.
+- [ ] Check for flicker at the chosen frequency: by eye, in peripheral vision, and through
+      a phone camera at a few shutter speeds.
+- [ ] Ten minutes at full duty. Feel the star, the PT4115, and the inductor. If the star is
+      too hot to hold, current is too high or the heatsink too small.
+- [ ] Wire the 12 V → 5 V buck and the Schottky. Confirm the board runs on 12 V alone, on
+      USB alone, and on both without the buck being back-fed.
+- [ ] Build channels two and three. Run the sweep. Watch a red-to-blue fade: does it pass
+      through a convincing purple, or dip dark in the middle?
+- [ ] Measure relative perceived brightness at equal duty across the three colours, and
+      write the ratios into `.claude/docs/hardware.md`. The colour model needs them.
+- [ ] Replace every open question in `.claude/docs/hardware.md` with a measured answer.
 
 ## Decisions
 
-- Low-side switching over high-side, because 3.3 V logic drives a logic-level N-MOSFET
-  gate directly and the LED anodes can sit at a constant 12 V. High-side would need a
-  P-MOSFET plus level shifting for no gain.
-- One LEDC timer for all three channels, so the PWM edges stay aligned and the channels
-  cannot tear against each other.
-- 13-bit resolution at 4 kHz: 8192 steps keeps the bottom of a fade smooth, and 4 kHz is
-  above audible whine while staying well inside the 80 MHz APB budget (freq * 8192 must
-  stay under 80 MHz, so 9765 Hz is the hard ceiling).
-- Pins default to GPIO 4 / 5 / 6, the S3 pins free of strapping, USB, flash and PSRAM
-  duty on every module. Kconfig-overridable because the board is not chosen yet.
+- **PT4115 constant-current per channel** rather than MOSFET PWM off a raw 12 V rail. The
+  LEDs are bare emitters — they need current regulation, not a voltage switch. This
+  supersedes the low-side MOSFET design in the original version of this plan.
+- **3.3 V drives DIM directly.** 2.5 V threshold, 6 V ceiling. Verified against the
+  datasheet, not assumed.
+- **10 kΩ pulldown per DIM pin**, because floating means full brightness and the ESP32
+  spends real time with its GPIOs undriven.
+- **~500 Hz PWM**, chosen for dimming depth. The datasheet's 5000:1 at 100 Hz versus 25:1
+  at 20 kHz is the whole argument.
+- **350 mA to start**, thermally conservative, raise once there is a heatsink answer.
+- **One 12 V rail for everything**, via a 5 V buck into the devkit's 5 V pin, so the
+  finished lamp has one plug.
+- **Series Schottky on the buck output**, so USB and the 12 V rail can coexist on the bench.
 
 ## Open questions
 
-- Strip type and current per channel? Everything electrical hangs off this.
-- One 12 V rail for both LEDs and board, or two supplies?
-- Gate resistor value — start at 100 Ω, confirm against the chosen MOSFET's gate charge.
-- Does the lamp need a physical button at all, or is Matter-only genuinely enough? The
-  answer changes the enclosure, so decide before M5, not after.
+- **Exact Cree part and bin.** Sets Vf, maximum current, and how much heatsink is needed.
+- **Heatsinking.** Star LEDs at 350 mA each need somewhere for ~1 W to go. Aluminium plate?
+  Extrusion? This is also an enclosure question, so it wants answering early.
+- **Modules or bare ICs?** Modules mean wiring. Bare SOT89-5 means choosing an inductor
+  (68–100 µH at 350 mA, saturation 1.3–1.5× the current), a Schottky, and the input caps
+  per channel, then building three of them.
+- **Red thermal droop.** AlInGaP red loses output as it heats far more than green or blue
+  does. If the lamp drifts colour as it warms up, that is why — worth checking during the
+  ten-minute soak, because the fix is thermal, not firmware.
+- **Does the lamp need a physical button?** Changes the enclosure. Decide before M5.
