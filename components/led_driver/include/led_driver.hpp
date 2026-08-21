@@ -17,6 +17,13 @@
 namespace LED_DRIVER
 {
 
+    enum class Channel
+    {
+        RED,
+        GREEN,
+        BLUE,
+    };
+
     enum class LED_ERRORS
     {
         TIMER_CONFIG_FAILED,
@@ -52,10 +59,15 @@ namespace LED_DRIVER
     // a person means when they say 50%. The duty behind it is about 18%.
     void set_brightness(uint8_t level);
 
+    // Per channel trim, 0..255, on the same perceived scale as set_brightness and
+    // starting at 255. It multiplies the colour, so it is how one emitter gets
+    // turned down or switched off without touching the colour or the overall
+    // brightness. The per channel calibration the real emitters will need is a
+    // separate factor that multiplies on top of this one.
+    void set_channel_gain(Channel channel, uint8_t level);
+
     // Duty actually being driven, 0..16383, for logging and bench work.
-    uint32_t channel_duty_red();
-    uint32_t channel_duty_green();
-    uint32_t channel_duty_blue();
+    uint32_t channel_duty(Channel channel);
 
     const char* error_to_string(LED_ERRORS err);
 

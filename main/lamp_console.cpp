@@ -12,8 +12,10 @@
 #include <esp_console.h>
 #include <esp_log.h>
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <string_view>
 
 static const char* TAG = "LampConsole";
@@ -29,7 +31,14 @@ namespace LAMP_CONSOLE
         constexpr int HEX_BASE     = 16;
         constexpr int DECIMAL_BASE = 10;
 
-        const char* const HELP_TEXT = "lamp on|off|level <0-100>|rgb <rrggbb>|status";
+        const char* const HELP_TEXT =
+            "lamp on|off|level <0-100>|rgb <rrggbb>|red|green|blue on|off|<0-100>|status";
+
+        constexpr std::array<LED_DRIVER::Channel, LAMP_STATE::CHANNEL_COUNT> CHANNELS = {
+            LED_DRIVER::Channel::RED,
+            LED_DRIVER::Channel::GREEN,
+            LED_DRIVER::Channel::BLUE,
+        };
 
         // Percent of perceived brightness to the driver's 0..255 level, the same
         // scale a Home app slider works in.
@@ -72,6 +81,19 @@ namespace LAMP_CONSOLE
 #endif
         }
 
+        // Which channel a word names, if any.
+        std::optional<size_t> channel_index(std::string_view word)
+        {
+            for (size_t i = 0; i < CHANNELS.size(); ++i)
+            {
+                if (word == LAMP_STATE::channel_name(CHANNELS[i]))
+                {
+                    return i;
+                }
+            }
+            return std::nullopt;
+        }
+
         void print_status()
         {
             const LAMP_STATE::Snapshot state = LAMP_STATE::get();
@@ -80,10 +102,44 @@ namespace LAMP_CONSOLE
                    brightness_to_percent(state.brightness),
                    state.brightness,
                    static_cast<unsigned long>(state.rgb));
-            printf("duty red %lu, green %lu, blue %lu of 16383\n",
-                   static_cast<unsigned long>(LED_DRIVER::channel_duty_red()),
-                   static_cast<unsigned long>(LED_DRIVER::channel_duty_green()),
-                   static_cast<unsigned long>(LED_DRIVER::channel_duty_blue()));
+
+            for (size_t i = 0; i < CHANNELS.size(); ++i)
+            {
+                printf("  %-5s %-3s at %ld%%, duty %5lu of 16383\n",
+                       LAMP_STATE::channel_name(CHANNELS[i]),
+                       state.channel_on[i] ? "on" : "off",
+                       brightness_to_percent(state.channel_level[i]),
+                       static_cast<unsigned long>(LED_DRIVER::channel_duty(CHANNELS[i])));
+            }
+        }
+
+        // `lamp red off`, `lamp green 40`. One channel's switch and trim.
+        esp_err_t run_channel(size_t channel, int argc, char** argv)
+        {
+            if (argc < 1)
+            {
+                printf("%s takes on, off, or a percent\n",
+                       LAMP_STATE::channel_name(CHANNELS[channel]));
+                return ESP_ERR_INVALID_ARG;
+            }
+
+            const std::string_view what(argv[0]);
+            if (what == "on" || what == "off")
+            {
+                LAMP_STATE::set_channel_on(CHANNELS[channel], what == "on");
+                return ESP_OK;
+            }
+
+            long percent = 0;
+            if (!parse_number(argv[0], DECIMAL_BASE, &percent) || percent < 0
+                || percent > PERCENT_MAX)
+            {
+                printf("%s takes on, off, or a percent 0 to 100\n",
+                       LAMP_STATE::channel_name(CHANNELS[channel]));
+                return ESP_ERR_INVALID_ARG;
+            }
+            LAMP_STATE::set_channel_level(CHANNELS[channel], percent_to_brightness(percent));
+            return ESP_OK;
         }
 
         // Takes the arguments after the command name, so both console back ends
@@ -127,6 +183,13 @@ namespace LAMP_CONSOLE
             {
                 print_status();
                 return ESP_OK;
+            }
+            else if (const std::optional<size_t> channel = channel_index(verb); channel)
+            {
+                if (esp_err_t err = run_channel(*channel, argc - 1, argv + 1); err != ESP_OK)
+                {
+                    return err;
+                }
             }
             else
             {

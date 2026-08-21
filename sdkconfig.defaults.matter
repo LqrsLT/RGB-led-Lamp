@@ -18,9 +18,9 @@ CONFIG_LWIP_IPV6_NUM_ADDRESSES=6
 # ENABLE_WIFI_AP symbol; it is gone, and this is the one that still exists.
 CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
 
-# Two endpoints: the root node and the light. The default of 16 sizes the data
-# model arrays for a bridge this lamp will never be.
-CONFIG_ESP_MATTER_MAX_DYNAMIC_ENDPOINT_COUNT=2
+# Five endpoints: the root node, the colour light, and one per channel. The
+# default of 16 sizes the data model arrays for a bridge this lamp will never be.
+CONFIG_ESP_MATTER_MAX_DYNAMIC_ENDPOINT_COUNT=5
 
 # chip-shell over the serial console: `matter esp factoryreset`, wifi, diagnostics.
 CONFIG_ENABLE_CHIP_SHELL=y

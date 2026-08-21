@@ -41,6 +41,7 @@ namespace LED_DRIVER
         bool _ready                                     = false;
         float _luminance                                = 1.0f;  // from the brightness curve, 0..1
         std::array<float, CHANNEL_COUNT> _colour_linear = {1.0f, 1.0f, 1.0f};
+        std::array<float, CHANNEL_COUNT> _gain          = {1.0f, 1.0f, 1.0f};
         std::array<uint32_t, CHANNEL_COUNT> _duty       = {0, 0, 0};
 
         // Perceived level 0..255 to relative luminance 0..1, and sRGB 0..255 to linear
@@ -97,7 +98,7 @@ namespace LED_DRIVER
 
             for (size_t i = 0; i < CHANNEL_COUNT; ++i)
             {
-                const float light   = _luminance * _colour_linear[i];
+                const float light   = _luminance * _colour_linear[i] * _gain[i];
                 const uint32_t duty = static_cast<uint32_t>(light * PWM_MAX_DUTY + 0.5f);
 
                 _duty[i] = duty > PWM_MAX_DUTY ? PWM_MAX_DUTY : duty;
@@ -183,19 +184,17 @@ namespace LED_DRIVER
         write_channels();
     }
 
-    uint32_t channel_duty_red()
+    void set_channel_gain(Channel channel, uint8_t level)
     {
-        return _duty[RED];
+        // Same perceptual curve as the master brightness, so half on a channel
+        // looks like half, not like 18% duty.
+        _gain[static_cast<size_t>(channel)] = _level_to_luminance[level];
+        write_channels();
     }
 
-    uint32_t channel_duty_green()
+    uint32_t channel_duty(Channel channel)
     {
-        return _duty[GREEN];
-    }
-
-    uint32_t channel_duty_blue()
-    {
-        return _duty[BLUE];
+        return _duty[static_cast<size_t>(channel)];
     }
 
     const char* error_to_string(LED_ERRORS err)
