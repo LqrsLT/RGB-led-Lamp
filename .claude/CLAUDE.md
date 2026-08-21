@@ -43,7 +43,7 @@ sweep and its raw UART reader are gone.
 | `main/lamp_console.cpp` | `lamp on \| off \| level <0-100> \| rgb <rrggbb> \| status` |
 | `components/led_driver/` | colour plus perceived brightness to three PWM duties |
 
-Builds both ways, which is the point of the `ESP_MATTER_PATH` switch: **303 KB without
+Builds both ways, which is the point of the `ESP_MATTER_PATH` switch: **297 KB without
 Matter**, **1.5 MB with it** (2026-08-21, IDF 5.5.4). Matter state persists in the CHIP
 attribute store, so a commissioned lamp comes back the way it was left without a separate
 NVS component.

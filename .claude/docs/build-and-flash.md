@@ -98,8 +98,8 @@ Both on 2026-08-21, IDF 5.5.4, esp-matter `71caf4cf`:
 
 | Build | Binary | Free in ota_0 | Hardware |
 |---|---|---|---|
-| No Matter | ~303 KB | 85% | not flashed since the M0 firmware |
-| Matter | ~1.5 MB | 21% | never flashed |
+| No Matter | ~297 KB (0x48890) | 85% | not flashed since the M0 firmware |
+| Matter | ~1.5 MB (0x17a5c0) | 21% | never flashed |
 
 The M0 scaffold (199 KB, hue sweep) is what the board last ran, flashed and confirmed over
 serial on 2026-08-21. **Nothing since then has been on hardware.**
