@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "claude-kit": {
+      "source": {
+        "source": "github",
+        "repo": "LarsLT/claude-kit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "core@claude-kit": true,
+    "esp-idf@claude-kit": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(idf.py:*)",
+      "Bash(source /home/lqrslt/esp-idf-v5.5.4/export.sh)",
+      "Bash(source /home/lqrslt/esp-matter/export.sh)",
+      "Bash(cmake:*)",
+      "Bash(ninja:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(wc:*)",
+      "Bash(tail:*)",
+      "Bash(head:*)",
+      "Bash(git:*)",
+      "Bash(clang-format:*)",
+      "Bash(clangd:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)"
+    ]
+  }
+}

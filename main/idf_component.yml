@@ -1,0 +1,6 @@
+## IDF Component Manager Manifest File
+## Note: esp-matter (esp_matter / chip) comes in via EXTRA_COMPONENT_DIRS in the
+## top-level CMakeLists.txt, not through the component manager.
+dependencies:
+  idf:
+    version: ">=5.5.0"

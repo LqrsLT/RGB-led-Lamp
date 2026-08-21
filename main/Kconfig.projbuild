@@ -1,0 +1,44 @@
+menu "RGB LED Lamp"
+
+    menu "LED channels"
+
+        config LAMP_GPIO_RED
+            int "Red channel GPIO"
+            default 4
+            help
+                GPIO driving the red channel's MOSFET gate. Avoid the strapping
+                pins (0, 3, 45, 46), the USB pins (19, 20) and the flash/PSRAM
+                pins (26-32, and 33-37 on octal-PSRAM modules).
+
+        config LAMP_GPIO_GREEN
+            int "Green channel GPIO"
+            default 5
+            help
+                GPIO driving the green channel's MOSFET gate.
+
+        config LAMP_GPIO_BLUE
+            int "Blue channel GPIO"
+            default 6
+            help
+                GPIO driving the blue channel's MOSFET gate.
+
+        config LAMP_ACTIVE_LOW
+            bool "Channels are active low"
+            default n
+            help
+                Enable for a high-side P-MOSFET or an inverting gate driver,
+                where a low output turns the channel on. Leave off for the
+                usual low-side N-MOSFET wiring.
+
+    endmenu
+
+    config LAMP_PWM_FREQ_HZ
+        int "PWM frequency (Hz)"
+        default 4000
+        range 100 20000
+        help
+            Above ~2 kHz there is no visible flicker and no audible whine from
+            the strip. The resolution is fixed at 13 bits, so freq * 8192 must
+            stay under the 80 MHz APB clock: 9765 Hz is the ceiling.
+
+endmenu

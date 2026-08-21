@@ -1,0 +1,22 @@
+# Base config, applied on every build. The Matter-only keys live in
+# sdkconfig.defaults.matter, which the top-level CMakeLists appends when
+# ESP_MATTER_PATH is set.
+
+CONFIG_IDF_TARGET="esp32s3"
+
+# 4 MB is the smallest S3 module we might end up with; safe on bigger flash too.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Matter-ready partition layout, set from day one to avoid a repartition later.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_OFFSET=0xC000
+
+# Log over the built-in USB Serial/JTAG, so a plain USB-C cable is enough.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# 1 kHz tick keeps PWM fade steps smooth at 60 Hz update rates.
+CONFIG_FREERTOS_HZ=1000
+
+# Matter init is stack hungry; size for it now rather than debugging it later.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
