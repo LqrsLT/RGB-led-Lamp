@@ -145,10 +145,13 @@ Bench first, then build. Do not skip to three channels.
 - [ ] Inspect the module's DIM pin for a fitted capacitor. Some boards add one for analog
       dimming or soft start; it makes PWM sluggish and destroys low-duty response. Remove
       it if present.
-- [x] **Measure the DIM pad against GND with 12 V applied and nothing else connected.**
-      Done 2026-09-03: **8 V**, not the 5 V the datasheet's internal pull-up would give.
-      These modules add their own pull-up to VIN for potentiometer dimming. Wiring a GPIO
-      straight to that pad killed one devkit and one module. See `docs/hardware.md`.
+- [ ] **Re-measure the DIM pad against GND with 12 V applied, the NE555 dimmer physically
+      unwired, and the meter the only thing on the pad.** A first reading on 2026-09-03 gave
+      8 V, but a DC meter averages a PWM waveform and a 12 V NE555 averages to about that,
+      so the number is not trusted. Under 5 V means no added pull-up and the fix is just the
+      pulldown and series resistor. See `docs/hardware.md`.
+- [ ] Find out what supply the NE555 dimmer ran from. On 12 V it was driving ~10 V into a
+      DIM pin rated to 6 V, which is its own fault and predates the ESP32.
 - [ ] Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.
 - [ ] Lift the module's pull-up resistor on all three boards, then re-measure the DIM pad
       with 12 V on. Expect 5 V or less from the chip's own 200 kΩ pull-up.

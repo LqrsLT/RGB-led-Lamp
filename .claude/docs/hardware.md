@@ -2,8 +2,9 @@
 
 **Status: first wiring attempt destroyed hardware.** On 2026-09-03 a hand-soldered
 build — 12 V to the drivers, grounds common, GPIOs straight onto the DIM pads — killed the
-ESP32-S3 and one PT4115 module. Cause is understood and written up below: the modules' DIM
-pad sits at 8 V. The design lives in `.claude/dev/active/hardware-design/PLAN.md`; this
+ESP32-S3 and one PT4115 module. Two causes are written up below: the modules ship with no
+input capacitor, and the DIM pad measured 8 V. That second number is **not yet trusted**,
+see below. The design lives in `.claude/dev/active/hardware-design/PLAN.md`; this
 file is the reference for what was decided and what is still unknown. Treat every number
 as provisional until the bench test says otherwise.
 
@@ -64,6 +65,17 @@ should — 2.5 V threshold, 6 V ceiling — and that is true of the bare chip. I
 of the boards in hand. See the next section. This assumption cost one ESP32-S3 and one
 driver module on 2026-09-03.
 
+## The NE555 dimmer may have overdriven DIM
+
+The previous control method was an NE555 PWM generator module with a pot. The PT4115's DIM
+pin has an **absolute maximum of −0.3 to 6 V**. A bipolar NE555 on a 12 V supply drives its
+output to around 10 V. If that module shared the 12 V rail, it was pushing roughly 10 V
+into a 6 V pin on every cycle, which degrades or destroys the DIM input.
+
+That is a second, independent fault, and it happened before the ESP32 was ever connected.
+Worth knowing which supply the 555 ran from, because a PT4115 with an already-damaged DIM
+pin also explains a strange reading on that pad afterwards.
+
 ## These modules ship without an input capacitor
 
 The seller's own page and its reviews say it outright: the board has the footprint and the
@@ -87,9 +99,21 @@ Two consequences, and together they explain 2026-09-03 better than the DIM pad d
 short leads.** The 220 µF bulk at the PSU does not substitute for this — the whole problem
 is the inductance of the wire between the two.
 
-## The DIM pad on these modules is 8 V
+## The DIM pad measured 8 V, and that number needs re-taking
 
-**Measured 2026-09-03: 12 V applied, nothing else connected, DIM to GND reads 8 V.**
+**2026-09-03: 12 V applied, DIM to GND read 8 V. Provisional — the measurement may be an
+artifact.** Before the ESP32, this lamp was dimmed by an NE555 PWM generator module. A
+bipolar NE555 on a 12 V rail swings its output to roughly 10 V, and a DC multimeter on a
+PWM waveform reads the average, not the peak: 10 V at about 75% duty reads 8 V. If that
+module was still wired, or even just powered from the same rail, the 8 V says nothing
+about the PT4115 board.
+
+**Re-measure with the 555 physically unwired and the meter the only thing on the pad.**
+Under about 5 V means there is no added pull-up and the paragraphs below do not apply — a
+10 kΩ pulldown and a 220 Ω series resistor are then the whole fix. A steady 8 V means the
+pull-up is real.
+
+The rest of this section assumes the pull-up turns out to be real.
 
 The bare PT4115 pulls DIM up to an internal 5 V rail through 200 kΩ — microamps, harmless
 to a GPIO's clamp. These modules fit *their own* pull-up to VIN on top of that, because
@@ -194,7 +218,7 @@ the binding constraint is heat on the stars.
 | Driver | PT4115 constant-current, one per channel | bare emitters need current regulation |
 | Input capacitor | 100 µF + 100 nF at each module's own VIN/GND pads | the factory leaves the footprint empty; without it VIN spikes on every switching edge |
 | Sense resistor | replace the fitted `1R` with 0.30 Ω | the boards ship at 100 mA, the target is 350 mA |
-| DIM drive | ESP32 GPIO through 220 Ω, after lifting the module's pull-up | the pad measured 8 V as shipped, well over the GPIO's 3.6 V maximum |
+| DIM drive | ESP32 GPIO through 220 Ω, and lift the module's pull-up if the re-measurement confirms one | never wire a GPIO to that pad without metering it first |
 | DIM default state | 10 kΩ pulldown to GND | floating DIM is full brightness |
 | GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
 | PWM | LEDC, one shared timer, ~500 Hz | dimming depth; 20 kHz would floor at 4% duty |
