@@ -14,6 +14,7 @@ as provisional until the bench test says otherwise.
 | MCU | ESP32-S3 devkit, rev v0.2, 16 MB flash, 8 MB octal PSRAM, CH343 bridge, `/dev/ttyACM0` — **the bench board is dead as of 2026-09-03, a replacement is needed** |
 | PSU | 12 V, 2 A (24 W) |
 | Drivers | 3 × PT4115 modules, one per colour — **one dead as of 2026-09-03, two left** |
+| Driver source | AliExpress "PT4115 LED Driver Module 12V PWM Dimming Constant Current", item `1005009911708005` |
 | LEDs | Cree star-mounted emitters, XP-E2 class assumed — exact part not yet identified |
 
 ## The shape of it
@@ -73,6 +74,10 @@ is the bottom leg of that divider. A pot does not care that the top of the divid
 An ESP32-S3 GPIO, absolute maximum 3.6 V, cares a great deal. With the ESP unpowered the
 pad drove through the I/O cell's ESD clamp diode and tried to supply the whole board
 through one pin.
+
+The listing calls this "12 V PWM Dimming", which is what made the pad look like a logic
+input. It is not one. It means the pad accepts a PWM waveform, referenced to 12 V. Read
+the pad with a meter, never the product title.
 
 Two ways out. **Measure the module's pull-up first** — 12 V off, module isolated, meter
 from the DIM pad to VIN. Call it `R_up`.
@@ -168,8 +173,10 @@ the binding constraint is heat on the stars.
 
 - **Exact Cree part and bin.** Sets Vf, current ceiling, heatsink size.
 - **Heatsinking.** ~1 W per star at 350 mA needs somewhere to go. Also an enclosure question.
-- **Modules or bare ICs?** Modules are wiring. Bare SOT89-5 means picking an inductor,
-  Schottky and input caps per channel, three times over.
+- **Bare ICs instead of these modules?** Answered for now: modules, already bought. But the
+  8 V DIM pad is a real argument for bare SOT89-5 on a board of our own, where the DIM node
+  is whatever we design it to be. Cost is picking an inductor, Schottky and input caps per
+  channel, three times over.
 - **Rs already fitted on the modules?** Read it off the board — 0.15 Ω and 0.33 Ω are both
   common, and it may already be set to something other than 350 mA.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
