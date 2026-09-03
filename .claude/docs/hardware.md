@@ -23,7 +23,8 @@ as provisional until the bench test says otherwise.
                     ┌─── fuse 1 A ───┬──────────────┬──────────────┬──────────────┐
   12 V 2 A ─────────┤                │              │              │              │
                     │           [PT4115 #1]    [PT4115 #2]    [PT4115 #3]   [12V→5V buck]
-                 220 µF bulk         │              │              │              │
+                 220 µF bulk    +100µF/100nF  +100µF/100nF  +100µF/100nF          │
+                    │            at its pads   at its pads   at its pads          │
                     │             RED star      GREEN star     BLUE star      Schottky
                     │                                                            │
                     │              DIM ▲          DIM ▲          DIM ▲       5 V pin
@@ -62,6 +63,29 @@ From the datasheet, the numbers that shape the firmware:
 should — 2.5 V threshold, 6 V ceiling — and that is true of the bare chip. It is not true
 of the boards in hand. See the next section. This assumption cost one ESP32-S3 and one
 driver module on 2026-09-03.
+
+## These modules ship without an input capacitor
+
+The seller's own page and its reviews say it outright: the board has the footprint and the
+factory left it empty. Three of eighteen reviews tag the listing "defect ontwerp". One
+spells out the fix — fit 100 µF at the input and it works as expected.
+
+This is not a nicety. The PT4115 is a hysteretic buck, so its input current is a pulsed
+square wave. With no capacitor at the VIN pads, that current has to come down the supply
+leads, and lead inductance turns every switching edge into a voltage spike on VIN. On a
+12 V rail those spikes go well above 12 V.
+
+Two consequences, and together they explain 2026-09-03 better than the DIM pad does alone:
+
+- **The spikes stress the PT4115 itself.** Its ceiling is 30 V. This is the likeliest
+  reason one module died.
+- **The DIM pull-up goes to VIN.** So the pad that already sits at 8 V static rides those
+  spikes upward. A GPIO wired to it does not see 8 V, it sees 8 V plus whatever the
+  switching node throws. The ESP32-S3's limit is 3.6 V.
+
+**Fit 100 µF electrolytic plus 100 nF ceramic at each module's own VIN and GND pads,
+short leads.** The 220 µF bulk at the PSU does not substitute for this — the whole problem
+is the inductance of the wire between the two.
 
 ## The DIM pad on these modules is 8 V
 
@@ -130,6 +154,15 @@ default predates this and needs changing.
 
 ## Current and power
 
+**As shipped these boards are set to 100 mA.** The listing says the board carries a single
+sampling resistor, `1R`, and `I = 0.1 / Rs` makes that 100 mA — well under the 350 mA
+target. There are two resistor positions, so the documented options are `1R` (100 mA),
+`1R ∥ 1R` (200 mA), `R330` (300 mA), `R200` (500 mA), `R330 ∥ R330` (600 mA),
+`R200 ∥ R330` (800 mA), `R200 ∥ R200` (1 A).
+
+For 350 mA, replace the fitted `1R` with a single **0.30 Ω**, which gives 333 mA. Read what
+is actually on each board before changing anything; the listing is not a datasheet.
+
 `Rs` sets the per-channel current:
 
 | Target | Rs (E24) | Actual |
@@ -159,6 +192,8 @@ the binding constraint is heat on the stars.
 | Thing | Choice | Why |
 |---|---|---|
 | Driver | PT4115 constant-current, one per channel | bare emitters need current regulation |
+| Input capacitor | 100 µF + 100 nF at each module's own VIN/GND pads | the factory leaves the footprint empty; without it VIN spikes on every switching edge |
+| Sense resistor | replace the fitted `1R` with 0.30 Ω | the boards ship at 100 mA, the target is 350 mA |
 | DIM drive | ESP32 GPIO through 220 Ω, after lifting the module's pull-up | the pad measured 8 V as shipped, well over the GPIO's 3.6 V maximum |
 | DIM default state | 10 kΩ pulldown to GND | floating DIM is full brightness |
 | GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
@@ -177,8 +212,6 @@ the binding constraint is heat on the stars.
   8 V DIM pad is a real argument for bare SOT89-5 on a board of our own, where the DIM node
   is whatever we design it to be. Cost is picking an inductor, Schottky and input caps per
   channel, three times over.
-- **Rs already fitted on the modules?** Read it off the board — 0.15 Ω and 0.33 Ω are both
-  common, and it may already be set to something other than 350 mA.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
   ruins low-duty response. Check and remove.
 - **What is `R_up` on these modules?** Sets the pulldown value if the pull-up is not lifted.

@@ -136,7 +136,12 @@ Bench first, then build. Do not skip to three channels.
 
 - [ ] Identify the exact Cree part on the stars. XP-E2? XP-G? The bin code sets Vf and the
       current ceiling. Photograph the star and record it in `.claude/docs/hardware.md`.
-- [ ] Read Rs off one PT4115 module and work out what current it is already set to.
+- [x] Read Rs off one PT4115 module and work out what current it is already set to.
+      Per the listing: one `1R` fitted, so **100 mA**. Two resistor positions on the board.
+      For 350 mA fit a single 0.30 Ω. Verify against the actual silkscreen.
+- [ ] **Fit 100 µF + 100 nF at each module's VIN/GND pads.** The factory leaves the
+      footprint empty and the reviews confirm the board misbehaves without it. Likeliest
+      cause of the dead module on 2026-09-03.
 - [ ] Inspect the module's DIM pin for a fitted capacitor. Some boards add one for analog
       dimming or soft start; it makes PWM sluggish and destroys low-duty response. Remove
       it if present.
@@ -195,6 +200,9 @@ Bench first, then build. Do not skip to three channels.
 - **Exact Cree part and bin.** Sets Vf, maximum current, and how much heatsink is needed.
 - **Heatsinking.** Star LEDs at 350 mA each need somewhere for ~1 W to go. Aluminium plate?
   Extrusion? This is also an enclosure question, so it wants answering early.
+- **Are these boards worth keeping?** At €0.69 each they ship with no input capacitor and a
+  DIM pad pulled to VIN. Both are fixable with a soldering iron, but three fixes per board
+  across three boards is most of the work of building the thing properly.
 - **Modules or bare ICs?** Modules mean wiring. Bare SOT89-5 means choosing an inductor
   (68–100 µH at 350 mA, saturation 1.3–1.5× the current), a Schottky, and the input caps
   per channel, then building three of them. The 8 V DIM pad is an argument for bare ICs:

@@ -40,6 +40,13 @@ Live list. Add to it when something costs more than ten minutes.
 
 ## Hardware
 
+- **These PT4115 modules ship with the input capacitor footprint empty.** The seller's page
+  and its reviews both say so; three of eighteen reviews call the board defective over it.
+  A hysteretic buck draws pulsed input current, so with no cap at the VIN pads the supply
+  lead inductance turns every switching edge into a spike on VIN — and the DIM pull-up
+  goes to VIN, so the 8 V pad below spikes with it. Fit 100 µF plus 100 nF at each
+  module's own pads. Bulk capacitance back at the PSU does not help; the wire between
+  them is the problem.
 - **The PT4115 module's DIM pad sits at 8 V, and it killed an ESP32-S3.** Measured
   2026-09-03 on the modules in hand: 12 V applied, nothing else connected, DIM to GND
   reads **8 V**. The datasheet's internal pull-up goes to a 5 V rail through 200 kΩ and is
