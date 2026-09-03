@@ -140,6 +140,16 @@ Bench first, then build. Do not skip to three channels.
 - [ ] Inspect the module's DIM pin for a fitted capacitor. Some boards add one for analog
       dimming or soft start; it makes PWM sluggish and destroys low-duty response. Remove
       it if present.
+- [x] **Measure the DIM pad against GND with 12 V applied and nothing else connected.**
+      Done 2026-09-03: **8 V**, not the 5 V the datasheet's internal pull-up would give.
+      These modules add their own pull-up to VIN for potentiometer dimming. Wiring a GPIO
+      straight to that pad killed one devkit and one module. See `docs/hardware.md`.
+- [ ] Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.
+- [ ] Lift the module's pull-up resistor on all three boards, then re-measure the DIM pad
+      with 12 V on. Expect 5 V or less from the chip's own 200 kΩ pull-up.
+- [ ] Fit the 10 kΩ pulldown and confirm the pad reads under 0.3 V with 12 V applied and
+      the ESP32 disconnected. **Do not connect a GPIO before this passes.**
+- [ ] Replace the dead ESP32-S3 devkit and the dead PT4115 module.
 - [ ] Wire **one** channel: 12 V → PT4115 → red star, DIM to GPIO 40 with its 10 kΩ
       pulldown, grounds common with the ESP32.
 - [ ] Power up with the ESP32 held in reset. Confirm the channel stays **dark** — this
@@ -166,8 +176,11 @@ Bench first, then build. Do not skip to three channels.
 - **PT4115 constant-current per channel** rather than MOSFET PWM off a raw 12 V rail. The
   LEDs are bare emitters — they need current regulation, not a voltage switch. This
   supersedes the low-side MOSFET design in the original version of this plan.
-- **3.3 V drives DIM directly.** 2.5 V threshold, 6 V ceiling. Verified against the
-  datasheet, not assumed.
+- **3.3 V drives DIM through a 220 Ω series resistor, and only after the module's own
+  pull-up is lifted.** The datasheet's 2.5 V threshold and 6 V ceiling describe the bare
+  chip. The modules in hand present 8 V on that pad, measured 2026-09-03, because they are
+  built for a potentiometer. This supersedes the direct-connection decision, which was
+  read off the datasheet and cost a devkit and a driver module.
 - **10 kΩ pulldown per DIM pin**, because floating means full brightness and the ESP32
   spends real time with its GPIOs undriven.
 - **~500 Hz PWM**, chosen for dimming depth. The datasheet's 5000:1 at 100 Hz versus 25:1
@@ -184,7 +197,8 @@ Bench first, then build. Do not skip to three channels.
   Extrusion? This is also an enclosure question, so it wants answering early.
 - **Modules or bare ICs?** Modules mean wiring. Bare SOT89-5 means choosing an inductor
   (68–100 µH at 350 mA, saturation 1.3–1.5× the current), a Schottky, and the input caps
-  per channel, then building three of them.
+  per channel, then building three of them. The 8 V DIM pad is an argument for bare ICs:
+  on a board of our own the DIM node is whatever we design it to be.
 - **Red thermal droop.** AlInGaP red loses output as it heats far more than green or blue
   does. If the lamp drifts colour as it warms up, that is why — worth checking during the
   ten-minute soak, because the fix is thermal, not firmware.

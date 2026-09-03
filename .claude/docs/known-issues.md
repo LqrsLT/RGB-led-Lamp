@@ -38,8 +38,23 @@ Live list. Add to it when something costs more than ten minutes.
 - **`Detected size(16384k) larger than ... (4096k)`** is expected: 16 MB chip, 4 MB build
   config, 4 MB partition layout. Not a fault.
 
-## Hardware (anticipated, nothing measured yet)
+## Hardware
 
+- **The PT4115 module's DIM pad sits at 8 V, and it killed an ESP32-S3.** Measured
+  2026-09-03 on the modules in hand: 12 V applied, nothing else connected, DIM to GND
+  reads **8 V**. The datasheet's internal pull-up goes to a 5 V rail through 200 kΩ and is
+  harmless, but these boards fit *their own* pull-up to VIN, so a potentiometer can act as
+  the bottom leg of an analog dimming divider. A pot does not care about 8 V. An
+  ESP32-S3 GPIO, absolute maximum 3.6 V, does. With the ESP unpowered the pad drove
+  through the I/O cell's ESD clamp diode and tried to supply the whole board through one
+  pin. Cost one devkit and one driver module. **Measure the DIM pad against GND, with 12 V
+  on and nothing else attached, before a GPIO ever touches it.** Fix is either lifting the
+  module's pull-up or a stiffer pulldown, see `hardware.md`.
+- **The two GND pads on a PT4115 module are the same net.** The chip has one GND pin;
+  modules break it out twice for wiring convenience. There is no separate "signal ground"
+  to isolate, and leaving the ESP32 ground disconnected does not protect it — it removes
+  the return path for the DIM signal and leaves the two boards free to float volts apart.
+  Continuity-test the two pads if in doubt; they beep.
 - **Floating PT4115 DIM pin means FULL BRIGHTNESS.** DIM has an internal pull-up to a 5 V
   rail, so an undriven GPIO — during reset, before LEDC init, on an unprogrammed board —
   turns the channel fully on. Every DIM pin needs a 10 kΩ pulldown to GND.

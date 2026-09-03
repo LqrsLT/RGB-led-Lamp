@@ -1,17 +1,19 @@
 # Hardware
 
-**Status: designed, not built.** The parts exist, nothing is wired or measured. The design
-lives in `.claude/dev/active/hardware-design/PLAN.md`; this file is the reference for what
-was decided and what is still unknown. Treat every number as provisional until the bench
-test says otherwise.
+**Status: first wiring attempt destroyed hardware.** On 2026-09-03 a hand-soldered
+build — 12 V to the drivers, grounds common, GPIOs straight onto the DIM pads — killed the
+ESP32-S3 and one PT4115 module. Cause is understood and written up below: the modules' DIM
+pad sits at 8 V. The design lives in `.claude/dev/active/hardware-design/PLAN.md`; this
+file is the reference for what was decided and what is still unknown. Treat every number
+as provisional until the bench test says otherwise.
 
 ## Parts in hand
 
 | Thing | Detail |
 |---|---|
-| MCU | ESP32-S3 devkit, rev v0.2, 16 MB flash, 8 MB octal PSRAM, CH343 bridge, `/dev/ttyACM0` |
+| MCU | ESP32-S3 devkit, rev v0.2, 16 MB flash, 8 MB octal PSRAM, CH343 bridge, `/dev/ttyACM0` — **the bench board is dead as of 2026-09-03, a replacement is needed** |
 | PSU | 12 V, 2 A (24 W) |
-| Drivers | 3 × PT4115, one per colour |
+| Drivers | 3 × PT4115 modules, one per colour — **one dead as of 2026-09-03, two left** |
 | LEDs | Cree star-mounted emitters, XP-E2 class assumed — exact part not yet identified |
 
 ## The shape of it
@@ -27,7 +29,8 @@ test says otherwise.
                     │                  │              │              │            │
                     └──── GND ─────────┴──────────────┴──────────────┴──── ESP32-S3 devkit
                          (star point)  │              │              │
-                                   GPIO 40        GPIO 41        GPIO 42
+                                   GPIO 40        GPIO 42        GPIO 41
+                                   220Ω series   220Ω series   220Ω series
                                     + 10k↓         + 10k↓         + 10k↓
 ```
 
@@ -54,8 +57,56 @@ From the datasheet, the numbers that shape the firmware:
 | Current under PWM | `I = 0.1 × D / Rs` |
 | Recommended inductor | 68 – 100 µH at ≤ 0.4 A, 47 – 68 µH at 0.4 – 0.8 A |
 
-**A 3.3 V GPIO drives DIM directly.** Above the 2.5 V threshold, far under the 6 V ceiling.
-No level shifter, no transistor.
+**A 3.3 V GPIO does NOT drive these modules' DIM pad directly.** The datasheet says it
+should — 2.5 V threshold, 6 V ceiling — and that is true of the bare chip. It is not true
+of the boards in hand. See the next section. This assumption cost one ESP32-S3 and one
+driver module on 2026-09-03.
+
+## The DIM pad on these modules is 8 V
+
+**Measured 2026-09-03: 12 V applied, nothing else connected, DIM to GND reads 8 V.**
+
+The bare PT4115 pulls DIM up to an internal 5 V rail through 200 kΩ — microamps, harmless
+to a GPIO's clamp. These modules fit *their own* pull-up to VIN on top of that, because
+they are built for a potentiometer: analog dimming wants 0.5 – 2.5 V on DIM, and the pot
+is the bottom leg of that divider. A pot does not care that the top of the divider is 8 V.
+An ESP32-S3 GPIO, absolute maximum 3.6 V, cares a great deal. With the ESP unpowered the
+pad drove through the I/O cell's ESD clamp diode and tried to supply the whole board
+through one pin.
+
+Two ways out. **Measure the module's pull-up first** — 12 V off, module isolated, meter
+from the DIM pad to VIN. Call it `R_up`.
+
+**Preferred: lift the module's pull-up.** Desolder that resistor on all three boards. Only
+the chip's internal 200 kΩ-to-5 V remains, the 10 kΩ pulldown below holds DIM at 0.24 V,
+and direct GPIO drive works as the datasheet promises. Best margin, and the rest of this
+document stays true.
+
+**No-rework alternative: stiffer pulldown plus a series resistor.**
+
+```
+GPIO ──[ 220 Ω ]──┬── DIM pad
+                  │
+              [ R_down ]      R_down ≤ R_up / 39
+                  │
+                 GND
+```
+
+Sized for `R_up` = 100 kΩ, `R_down` = 2.2 kΩ: ESP unpowered leaves the pad at 0.26 V, under
+the 0.3 V off threshold, and the GPIO sees 0.26 V. GPIO high gives 3.0 V, over the 2.5 V
+full-current threshold. GPIO low is near zero. Off-state margin is thin, so size it against
+a measured `R_up`, never an assumed one.
+
+**A MOSFET pull-down is the wrong answer here.** A 2N7002 with GPIO on the gate and the
+drain on DIM does isolate the ESP completely, and `CONFIG_LAMP_ACTIVE_LOW` already exists
+for the inverted logic — but transistor-off means DIM floats to 8 V, so an unpowered or
+resetting ESP32 gives full brightness on all three channels. A dark lamp is a better
+failure than a blinding one.
+
+**The two GND pads on a module are one net.** The chip has a single GND pin, broken out
+twice for wiring convenience. There is no separate signal ground to isolate, and leaving
+the ESP32's ground disconnected does not protect it: it removes the return path for the
+DIM signal and lets the two boards float volts apart.
 
 **Floating DIM means full brightness**, because of that internal pull-up. Every channel gets
 a 10 kΩ pulldown to GND so the lamp is dark while the ESP32 is in reset or unprogrammed.
@@ -103,8 +154,9 @@ the binding constraint is heat on the stars.
 | Thing | Choice | Why |
 |---|---|---|
 | Driver | PT4115 constant-current, one per channel | bare emitters need current regulation |
-| DIM drive | ESP32 GPIO direct, 3.3 V | clears the 2.5 V threshold, under the 6 V limit |
+| DIM drive | ESP32 GPIO through 220 Ω, after lifting the module's pull-up | the pad measured 8 V as shipped, well over the GPIO's 3.6 V maximum |
 | DIM default state | 10 kΩ pulldown to GND | floating DIM is full brightness |
+| GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
 | PWM | LEDC, one shared timer, ~500 Hz | dimming depth; 20 kHz would floor at 4% duty |
 | Current | 350 mA to start | thermally conservative until there is a heatsink |
 | MCU power | 12 V → 5 V buck → devkit 5 V pin → onboard LDO | one plug, uses the board's own regulator |
@@ -122,6 +174,8 @@ the binding constraint is heat on the stars.
   common, and it may already be set to something other than 350 mA.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
   ruins low-duty response. Check and remove.
+- **What is `R_up` on these modules?** Sets the pulldown value if the pull-up is not lifted.
+  Measure DIM to VIN with the module unpowered and isolated.
 - **Red thermal droop.** AlInGaP red fades with heat far more than green or blue. If the
   colour drifts as the lamp warms, that is the cause and the fix is thermal.
 - **Is the bench devkit the final board?** Generic, CH343 bridge, 8 MB PSRAM the lamp will
@@ -142,6 +196,10 @@ Do not assign a channel to these:
 GPIO 40, 41, 42 are the Kconfig defaults. They are the JTAG pins (MTDO, MTDI, MTMS): safe
 at boot, fine as outputs, and using them only costs external JTAG debugging, which this
 project does not do. Still worth a look at the silkscreen before soldering.
+
+Green is on 42 and blue on 41, which is not the numeric order it looks like it should be.
+That is how the bench wiring runs, checked on 2026-08-21 after asking for red and blue and
+getting green. If the emitters ever get rewired, the Kconfig defaults move with them.
 
 ## Safety notes
 
