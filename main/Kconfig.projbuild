@@ -16,13 +16,13 @@ menu "RGB LED Lamp"
 
         config LAMP_GPIO_GREEN
             int "Green channel GPIO"
-            default 41
+            default 42
             help
                 GPIO driving the green channel's PT4115 DIM pin.
 
         config LAMP_GPIO_BLUE
             int "Blue channel GPIO"
-            default 42
+            default 41
             help
                 GPIO driving the blue channel's PT4115 DIM pin.
 
