@@ -130,6 +130,48 @@ output to the 5 V pin stops USB back-feeding the buck. Trim the buck so that aft
 ~0.4 V drop the board sees **5.1–5.2 V**, slightly above USB's ~4.9 V, so the 12 V rail
 wins whenever it is present and USB takes over when it is not.
 
+## Shopping list
+
+Written 2026-09-03, after the first build destroyed the devkit and one driver module.
+
+**To light one channel.** Items 3 and 4 are the whole difference between a working channel
+and the last attempt.
+
+| # | Part | Qty | Why |
+|---|---|---|---|
+| 1 | ESP32-S3 devkit, USB-UART bridge, 4 MB+ flash | 2 | one to use, one spare |
+| 2 | PT4115 module, same listing | 5 | replace the dead one, plus spares at €0.69 |
+| 3 | 100 µF electrolytic, 25 V+, low-ESR | 5 | across VIN/GND at each module's own pads |
+| 4 | 10 kΩ resistor, 1/4 W | 5 | DIM pulldown, keeps the lamp dark at boot |
+| 5 | 220 Ω resistor, 1/4 W | 5 | series on each GPIO |
+
+Get a devkit with a **USB-UART bridge** (CH340/CH343/CP2102), as the old one had. The
+console is configured for UART0; a native-USB-only board needs
+`CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG` and looks dead until you work that out. PSRAM is
+irrelevant, the lamp never uses it.
+
+**To finish the lamp.**
+
+| Part | Qty | Why |
+|---|---|---|
+| 100 nF ceramic | 5 | pairs with the 100 µF |
+| `R330` (0.33 Ω) SMD sense resistor | 3 | 100 mA → 303 mA. Check the footprint size first |
+| Inline fuse holder + 1 A fuses | 1 | so the next fault costs €0.10 |
+| MP1584EN buck module | 1 | 12 V → 5 V, one plug for the whole lamp |
+| SS34 or 1N5819 Schottky | 1 | stops USB back-feeding the buck |
+| 220 µF electrolytic, 25 V | 1 | bulk at the PSU input |
+| Aluminium plate or heatsink | 3 | ~1 W per star above 100 mA |
+
+`R330` rather than the 0.30 Ω quoted earlier in `docs/hardware.md`: it is a value the
+seller lists for these boards, so it matches the footprint, and 303 mA is near enough.
+
+**Already owned, but verify before trusting:** the 12 V brick; the three Cree stars, which
+were in the circuit that killed two other things — test each at ~2.5 V current-limited to
+20 mA; the two surviving PT4115 modules, checked for a VIN-to-GND short.
+
+**Not needed:** the NE555 dimmer, the pot, any level shifter. Skip the buck during bring-up
+and run the ESP32 from USB.
+
 ## Steps
 
 Bench first, then build. Do not skip to three channels.
