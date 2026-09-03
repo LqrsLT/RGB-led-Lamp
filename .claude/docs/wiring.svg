@@ -1,0 +1,287 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1070" width="1440" height="1070">
+<!--
+  RGB LED Lamp - corrected wiring, 2026-09-03
+  ============================================
+  HOW TO EDIT THIS FILE BY HAND
+
+  Layout grid, all in user units (= px):
+      +12 V rail ....... y = 170
+      GND rail ......... y = 790
+      module boxes ..... y = 250 .. 390
+      control section .. y = 850 and below (net labels only, no long wires)
+
+  Each colour channel is one <g transform="translate(CX,0)"> block.
+  CX values: red 420, green 760, blue 1100. Spacing is 340.
+  To move a whole channel, change its CX. To add a fourth, copy a block
+  and give it CX = 1440, then widen the viewBox and both rails.
+
+  Inside a channel everything is local to CX:
+      x = 30   VIN pin           x = 180  GND pin
+      x = 50   DIM pin           x = -30  10k pulldown leg
+      x = 95   LED+              x = 145  LED-
+      x = 240  100 uF            x = 275  100 nF
+
+  Resistors are IEC rectangles, 18 x 46. Wires are <line>. A filled
+  circle is a junction; wires that cross without one are NOT connected.
+-->
+<style>
+  .wire   { stroke:#333; stroke-width:2.4; fill:none; stroke-linecap:square; }
+  .pwr    { stroke:#c0392b; stroke-width:3;   fill:none; stroke-linecap:square; }
+  .gnd    { stroke:#111;    stroke-width:3;   fill:none; stroke-linecap:square; }
+  .sig    { stroke:#2471a3; stroke-width:2.4; fill:none; stroke-linecap:square; }
+  .box    { fill:#fff; stroke:#333; stroke-width:2.2; }
+  .part   { fill:#fff; stroke:#333; stroke-width:2; }
+  .dot    { fill:#333; }
+  .t      { font-family:'DejaVu Sans',Arial,sans-serif; fill:#1a1a1a; }
+  .title  { font-size:26px; font-weight:700; }
+  .sub    { font-size:14px; fill:#555; }
+  .head   { font-size:15px; font-weight:700; }
+  .lbl    { font-size:13px; }
+  .pin    { font-size:11.5px; fill:#444; }
+  .note   { font-size:12px; fill:#444; }
+  .warn   { font-size:12px; fill:#b03a2e; font-weight:600; }
+  .panel  { fill:#fafafa; stroke:#bbb; stroke-width:1.5; }
+  .tag    { fill:#eaf2f8; stroke:#2471a3; stroke-width:2; }
+</style>
+
+<rect x="0" y="0" width="1440" height="1070" fill="#ffffff"/>
+
+<text class="t title" x="40" y="48">RGB LED Lamp — corrected wiring</text>
+<text class="t sub"   x="40" y="72">Three PT4115 channels off one 12 V rail, dimmed by ESP32-S3 PWM. Supersedes the build that failed on 2026-09-03.</text>
+
+<!-- ============ RAILS ============ -->
+<line class="pwr" x1="245" y1="170" x2="1400" y2="170"/>
+<text class="t lbl" x="1340" y="160" fill="#c0392b">+12 V</text>
+<line class="gnd" x1="200" y1="790" x2="1400" y2="790"/>
+<text class="t lbl" x="1348" y="812">GND</text>
+
+<!-- ============ PSU + FUSE + BULK ============ -->
+<rect class="box" x="40" y="110" width="130" height="130" rx="4"/>
+<text class="t head" x="105" y="163" text-anchor="middle">12 V</text>
+<text class="t head" x="105" y="184" text-anchor="middle">2 A</text>
+<text class="t pin"  x="105" y="207" text-anchor="middle">brick</text>
+
+<line class="pwr" x1="170" y1="170" x2="185" y2="170"/>
+<rect class="part" x="185" y="157" width="60" height="26" rx="2"/>
+<line class="wire" x1="185" y1="170" x2="245" y2="170"/>
+<text class="t pin" x="215" y="148" text-anchor="middle">1 A</text>
+
+<line class="gnd" x1="170" y1="215" x2="200" y2="215"/>
+<line class="gnd" x1="200" y1="215" x2="200" y2="790"/>
+<circle class="dot" cx="200" cy="790" r="5"/>
+<text class="t pin" x="212" y="770">star point</text>
+
+<line class="wire" x1="290" y1="170" x2="290" y2="437"/>
+<line class="wire" x1="272" y1="437" x2="308" y2="437"/>
+<line class="wire" x1="272" y1="449" x2="308" y2="449"/>
+<line class="wire" x1="290" y1="449" x2="290" y2="790"/>
+<text class="t pin" x="316" y="437">220 µF</text>
+<text class="t pin" x="316" y="453">bulk</text>
+
+<!-- ============ CHANNEL: RED ============ -->
+<g transform="translate(420,0)">
+  <text class="t head" x="105" y="238" text-anchor="middle" fill="#c0392b">RED — PT4115 #1</text>
+  <rect class="box" x="0" y="250" width="210" height="140" rx="4"/>
+  <text class="t lbl" x="105" y="300" text-anchor="middle">PT4115 module</text>
+  <text class="t pin" x="105" y="322" text-anchor="middle">Rs: fit 0.30 Ω</text>
+  <text class="t pin" x="105" y="340" text-anchor="middle">(ships as 1R = 100 mA)</text>
+  <text class="t warn" x="105" y="364" text-anchor="middle">lift DIM pull-up if present</text>
+
+  <line class="pwr" x1="30" y1="250" x2="30" y2="170"/>
+  <circle class="dot" cx="30" cy="170" r="4.5"/>
+  <text class="t pin" x="38" y="245">VIN</text>
+
+  <line class="gnd" x1="180" y1="390" x2="180" y2="790"/>
+  <circle class="dot" cx="180" cy="790" r="4.5"/>
+  <text class="t pin" x="188" y="406">GND</text>
+
+  <line class="wire" x1="30" y1="210" x2="275" y2="210"/>
+  <circle class="dot" cx="30" cy="210" r="4.5"/>
+  <line class="wire" x1="240" y1="210" x2="240" y2="294"/>
+  <line class="wire" x1="222" y1="294" x2="258" y2="294"/>
+  <line class="wire" x1="222" y1="306" x2="258" y2="306"/>
+  <line class="wire" x1="240" y1="306" x2="240" y2="790"/>
+  <circle class="dot" cx="240" cy="790" r="4.5"/>
+  <line class="wire" x1="275" y1="210" x2="275" y2="294"/>
+  <line class="wire" x1="257" y1="294" x2="293" y2="294"/>
+  <line class="wire" x1="257" y1="306" x2="293" y2="306"/>
+  <line class="wire" x1="275" y1="306" x2="275" y2="790"/>
+  <circle class="dot" cx="275" cy="790" r="4.5"/>
+  <text class="t pin" x="300" y="290">100 µF</text>
+  <text class="t pin" x="300" y="306">100 nF</text>
+  <text class="t pin" x="300" y="322">at its own pads</text>
+
+  <line class="wire" x1="95" y1="390" x2="95" y2="455"/>
+  <line class="wire" x1="145" y1="390" x2="145" y2="455"/>
+  <rect class="part" x="70" y="455" width="100" height="65" rx="6"/>
+  <text class="t lbl" x="120" y="482" text-anchor="middle">Cree</text>
+  <text class="t lbl" x="120" y="502" text-anchor="middle">red star</text>
+
+  <line class="sig" x1="50" y1="390" x2="50" y2="620"/>
+  <circle class="dot" cx="50" cy="620" r="5"/>
+  <text class="t pin" x="58" y="406">DIM</text>
+
+  <line class="sig" x1="50" y1="620" x2="-30" y2="620"/>
+  <line class="sig" x1="-30" y1="620" x2="-30" y2="662"/>
+  <rect class="part" x="-39" y="662" width="18" height="46" rx="2"/>
+  <line class="sig" x1="-30" y1="708" x2="-30" y2="790"/>
+  <circle class="dot" cx="-30" cy="790" r="4.5"/>
+  <text class="t pin" x="-96" y="690">10 k</text>
+
+  <line class="sig" x1="50" y1="620" x2="50" y2="637"/>
+  <rect class="part" x="41" y="637" width="18" height="46" rx="2"/>
+  <line class="sig" x1="50" y1="683" x2="50" y2="705"/>
+  <text class="t pin" x="66" y="668">220 Ω</text>
+  <rect class="tag" x="-20" y="705" width="150" height="34" rx="4"/>
+  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 40</text>
+</g>
+
+<!-- ============ CHANNEL: GREEN ============ -->
+<g transform="translate(760,0)">
+  <text class="t head" x="105" y="238" text-anchor="middle" fill="#1e8449">GREEN — PT4115 #2</text>
+  <rect class="box" x="0" y="250" width="210" height="140" rx="4"/>
+  <text class="t lbl" x="105" y="300" text-anchor="middle">PT4115 module</text>
+  <text class="t pin" x="105" y="322" text-anchor="middle">Rs: fit 0.30 Ω</text>
+  <text class="t pin" x="105" y="340" text-anchor="middle">(ships as 1R = 100 mA)</text>
+  <text class="t warn" x="105" y="364" text-anchor="middle">lift DIM pull-up if present</text>
+
+  <line class="pwr" x1="30" y1="250" x2="30" y2="170"/>
+  <circle class="dot" cx="30" cy="170" r="4.5"/>
+  <text class="t pin" x="38" y="245">VIN</text>
+
+  <line class="gnd" x1="180" y1="390" x2="180" y2="790"/>
+  <circle class="dot" cx="180" cy="790" r="4.5"/>
+  <text class="t pin" x="188" y="406">GND</text>
+
+  <line class="wire" x1="30" y1="210" x2="275" y2="210"/>
+  <circle class="dot" cx="30" cy="210" r="4.5"/>
+  <line class="wire" x1="240" y1="210" x2="240" y2="294"/>
+  <line class="wire" x1="222" y1="294" x2="258" y2="294"/>
+  <line class="wire" x1="222" y1="306" x2="258" y2="306"/>
+  <line class="wire" x1="240" y1="306" x2="240" y2="790"/>
+  <circle class="dot" cx="240" cy="790" r="4.5"/>
+  <line class="wire" x1="275" y1="210" x2="275" y2="294"/>
+  <line class="wire" x1="257" y1="294" x2="293" y2="294"/>
+  <line class="wire" x1="257" y1="306" x2="293" y2="306"/>
+  <line class="wire" x1="275" y1="306" x2="275" y2="790"/>
+  <circle class="dot" cx="275" cy="790" r="4.5"/>
+  <text class="t pin" x="300" y="290">100 µF</text>
+  <text class="t pin" x="300" y="306">100 nF</text>
+  <text class="t pin" x="300" y="322">at its own pads</text>
+
+  <line class="wire" x1="95" y1="390" x2="95" y2="455"/>
+  <line class="wire" x1="145" y1="390" x2="145" y2="455"/>
+  <rect class="part" x="70" y="455" width="100" height="65" rx="6"/>
+  <text class="t lbl" x="120" y="482" text-anchor="middle">Cree</text>
+  <text class="t lbl" x="120" y="502" text-anchor="middle">green star</text>
+
+  <line class="sig" x1="50" y1="390" x2="50" y2="620"/>
+  <circle class="dot" cx="50" cy="620" r="5"/>
+  <text class="t pin" x="58" y="406">DIM</text>
+
+  <line class="sig" x1="50" y1="620" x2="-30" y2="620"/>
+  <line class="sig" x1="-30" y1="620" x2="-30" y2="662"/>
+  <rect class="part" x="-39" y="662" width="18" height="46" rx="2"/>
+  <line class="sig" x1="-30" y1="708" x2="-30" y2="790"/>
+  <circle class="dot" cx="-30" cy="790" r="4.5"/>
+  <text class="t pin" x="-96" y="690">10 k</text>
+
+  <line class="sig" x1="50" y1="620" x2="50" y2="637"/>
+  <rect class="part" x="41" y="637" width="18" height="46" rx="2"/>
+  <line class="sig" x1="50" y1="683" x2="50" y2="705"/>
+  <text class="t pin" x="66" y="668">220 Ω</text>
+  <rect class="tag" x="-20" y="705" width="150" height="34" rx="4"/>
+  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 42</text>
+</g>
+
+<!-- ============ CHANNEL: BLUE ============ -->
+<g transform="translate(1100,0)">
+  <text class="t head" x="105" y="238" text-anchor="middle" fill="#2471a3">BLUE — PT4115 #3</text>
+  <rect class="box" x="0" y="250" width="210" height="140" rx="4"/>
+  <text class="t lbl" x="105" y="300" text-anchor="middle">PT4115 module</text>
+  <text class="t pin" x="105" y="322" text-anchor="middle">Rs: fit 0.30 Ω</text>
+  <text class="t pin" x="105" y="340" text-anchor="middle">(ships as 1R = 100 mA)</text>
+  <text class="t warn" x="105" y="364" text-anchor="middle">lift DIM pull-up if present</text>
+
+  <line class="pwr" x1="30" y1="250" x2="30" y2="170"/>
+  <circle class="dot" cx="30" cy="170" r="4.5"/>
+  <text class="t pin" x="38" y="245">VIN</text>
+
+  <line class="gnd" x1="180" y1="390" x2="180" y2="790"/>
+  <circle class="dot" cx="180" cy="790" r="4.5"/>
+  <text class="t pin" x="188" y="406">GND</text>
+
+  <line class="wire" x1="30" y1="210" x2="275" y2="210"/>
+  <circle class="dot" cx="30" cy="210" r="4.5"/>
+  <line class="wire" x1="240" y1="210" x2="240" y2="294"/>
+  <line class="wire" x1="222" y1="294" x2="258" y2="294"/>
+  <line class="wire" x1="222" y1="306" x2="258" y2="306"/>
+  <line class="wire" x1="240" y1="306" x2="240" y2="790"/>
+  <circle class="dot" cx="240" cy="790" r="4.5"/>
+  <line class="wire" x1="275" y1="210" x2="275" y2="294"/>
+  <line class="wire" x1="257" y1="294" x2="293" y2="294"/>
+  <line class="wire" x1="257" y1="306" x2="293" y2="306"/>
+  <line class="wire" x1="275" y1="306" x2="275" y2="790"/>
+  <circle class="dot" cx="275" cy="790" r="4.5"/>
+  <text class="t pin" x="300" y="290">100 µF</text>
+  <text class="t pin" x="300" y="306">100 nF</text>
+  <text class="t pin" x="300" y="322">at its own pads</text>
+
+  <line class="wire" x1="95" y1="390" x2="95" y2="455"/>
+  <line class="wire" x1="145" y1="390" x2="145" y2="455"/>
+  <rect class="part" x="70" y="455" width="100" height="65" rx="6"/>
+  <text class="t lbl" x="120" y="482" text-anchor="middle">Cree</text>
+  <text class="t lbl" x="120" y="502" text-anchor="middle">blue star</text>
+
+  <line class="sig" x1="50" y1="390" x2="50" y2="620"/>
+  <circle class="dot" cx="50" cy="620" r="5"/>
+  <text class="t pin" x="58" y="406">DIM</text>
+
+  <line class="sig" x1="50" y1="620" x2="-30" y2="620"/>
+  <line class="sig" x1="-30" y1="620" x2="-30" y2="662"/>
+  <rect class="part" x="-39" y="662" width="18" height="46" rx="2"/>
+  <line class="sig" x1="-30" y1="708" x2="-30" y2="790"/>
+  <circle class="dot" cx="-30" cy="790" r="4.5"/>
+  <text class="t pin" x="-96" y="690">10 k</text>
+
+  <line class="sig" x1="50" y1="620" x2="50" y2="637"/>
+  <rect class="part" x="41" y="637" width="18" height="46" rx="2"/>
+  <line class="sig" x1="50" y1="683" x2="50" y2="705"/>
+  <text class="t pin" x="66" y="668">220 Ω</text>
+  <rect class="tag" x="-20" y="705" width="150" height="34" rx="4"/>
+  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 41</text>
+</g>
+
+<!-- ============ CONTROL SECTION (below the GND rail) ============ -->
+<line class="gnd" x1="120" y1="790" x2="120" y2="850"/>
+<circle class="dot" cx="120" cy="790" r="5"/>
+<rect class="box" x="60" y="850" width="420" height="180" rx="4"/>
+<text class="t head" x="80" y="878">ESP32-S3 devkit</text>
+<text class="t lbl" x="80" y="906">GPIO 40  →  RED DIM</text>
+<text class="t lbl" x="80" y="928">GPIO 42  →  GREEN DIM</text>
+<text class="t lbl" x="80" y="950">GPIO 41  →  BLUE DIM</text>
+<text class="t lbl" x="80" y="978">5 V pin  ←  +5V (from buck)</text>
+<text class="t lbl" x="80" y="1000">GND      →  star point</text>
+<text class="t pin" x="266" y="1000">LEDC, one shared timer, 500 Hz</text>
+
+<line class="gnd" x1="600" y1="790" x2="600" y2="850"/>
+<circle class="dot" cx="600" cy="790" r="5"/>
+<rect class="box" x="540" y="850" width="360" height="140" rx="4"/>
+<text class="t head" x="560" y="878">12 V → 5 V buck (MP1584)</text>
+<text class="t lbl" x="560" y="906">in  ← +12 V rail</text>
+<text class="t lbl" x="560" y="928">out → SS34 Schottky → +5V</text>
+<text class="t pin" x="560" y="954">trim to 5.1–5.2 V so the rail beats USB</text>
+<text class="t pin" x="560" y="972">and USB cannot back-feed the buck</text>
+
+<!-- ============ NOTES PANEL ============ -->
+<rect class="panel" x="960" y="840" width="440" height="200" rx="6"/>
+<text class="t head" x="980" y="868">Before any GPIO touches a DIM pad</text>
+<text class="t note" x="980" y="894">1.  Fit 100 µF + 100 nF at the module's own VIN/GND pads.</text>
+<text class="t note" x="980" y="914">2.  Re-measure DIM to GND with 12 V on, NE555 unwired,</text>
+<text class="t note" x="1000" y="932">meter the only thing on the pad.</text>
+<text class="t note" x="980" y="952">3.  Lift the module's pull-up only if that reads ~8 V.</text>
+<text class="t note" x="980" y="972">4.  Fit the 10 k pulldown, then confirm the pad sits</text>
+<text class="t note" x="1000" y="990">under 0.3 V with the LED running.</text>
+<text class="t warn" x="980" y="1016">Only then connect the ESP32. Crossings without a dot</text>
+<text class="t warn" x="980" y="1032">are not connections.</text>
+</svg>
