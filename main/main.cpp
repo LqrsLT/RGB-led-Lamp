@@ -12,6 +12,8 @@
 
 #include <nvs_flash.h>
 
+#include <array>
+
 static const char* TAG = "lamp";
 
 namespace
@@ -31,6 +33,21 @@ namespace
     constexpr bool WITH_MATTER = false;
 #endif
 
+    // Which output carries the red, green and blue emitter. It is Kconfig
+    // rather than wiring because the stars go on in whatever order they go on,
+    // and the colour each one turns out to be is only known once it lights.
+    constexpr std::array<LED_DRIVER::Channel, LED_DRIVER::CHANNEL_COUNT> COLOUR_CHANNELS = {
+        static_cast<LED_DRIVER::Channel>(CONFIG_LAMP_CHANNEL_RED),
+        static_cast<LED_DRIVER::Channel>(CONFIG_LAMP_CHANNEL_GREEN),
+        static_cast<LED_DRIVER::Channel>(CONFIG_LAMP_CHANNEL_BLUE),
+    };
+
+    constexpr std::array<int, LED_DRIVER::CHANNEL_COUNT> CHANNEL_GPIOS = {
+        CONFIG_LAMP_GPIO_CH_A,
+        CONFIG_LAMP_GPIO_CH_B,
+        CONFIG_LAMP_GPIO_CH_C,
+    };
+
     void log_boot_banner()
     {
         esp_chip_info_t chip = {};
@@ -49,10 +66,10 @@ namespace
                  chip.revision,
                  static_cast<unsigned long>(flash_size / (1024 * 1024)));
         ESP_LOGI(TAG,
-                 "channels: red=%d green=%d blue=%d, %d Hz, %s",
-                 CONFIG_LAMP_GPIO_RED,
-                 CONFIG_LAMP_GPIO_GREEN,
-                 CONFIG_LAMP_GPIO_BLUE,
+                 "channels: a=%d b=%d c=%d, %d Hz, %s",
+                 CHANNEL_GPIOS[0],
+                 CHANNEL_GPIOS[1],
+                 CHANNEL_GPIOS[2],
                  CONFIG_LAMP_PWM_FREQ_HZ,
                  ACTIVE_LOW ? "active low" : "active high");
         ESP_LOGI(TAG, "control: %s", WITH_MATTER ? "matter and console" : "console only");
@@ -89,11 +106,10 @@ extern "C" void app_main(void)
     }
 
     const LED_DRIVER::Config cfg = {
-        .gpio_red    = CONFIG_LAMP_GPIO_RED,
-        .gpio_green  = CONFIG_LAMP_GPIO_GREEN,
-        .gpio_blue   = CONFIG_LAMP_GPIO_BLUE,
-        .pwm_freq_hz = CONFIG_LAMP_PWM_FREQ_HZ,
-        .active_low  = ACTIVE_LOW,
+        .gpio            = CHANNEL_GPIOS,
+        .colour_channels = COLOUR_CHANNELS,
+        .pwm_freq_hz     = CONFIG_LAMP_PWM_FREQ_HZ,
+        .active_low      = ACTIVE_LOW,
     };
 
     if (auto ready = LED_DRIVER::init(cfg); !ready)

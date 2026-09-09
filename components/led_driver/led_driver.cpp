@@ -24,18 +24,17 @@ namespace LED_DRIVER
         constexpr ledc_mode_t PWM_MODE            = LEDC_LOW_SPEED_MODE;
         constexpr ledc_timer_t PWM_TIMER          = LEDC_TIMER_0;
 
-        constexpr size_t CHANNEL_COUNT = 3;
-        constexpr size_t RED           = 0;
-        constexpr size_t GREEN         = 1;
-        constexpr size_t BLUE          = 2;
-
         constexpr std::array<ledc_channel_t, CHANNEL_COUNT> LEDC_CHANNELS = {
             LEDC_CHANNEL_0,
             LEDC_CHANNEL_1,
             LEDC_CHANNEL_2,
         };
 
-        constexpr std::array<const char*, CHANNEL_COUNT> CHANNEL_NAMES = {"red", "green", "blue"};
+        constexpr std::array<const char*, CHANNEL_COUNT> CHANNEL_NAMES = {"a", "b", "c"};
+
+        // Which output each sRGB component drives, red first. Identity until
+        // init is told otherwise.
+        std::array<size_t, CHANNEL_COUNT> _colour_channel = {0, 1, 2};
 
         bool _active_low                                = false;
         bool _ready                                     = false;
@@ -82,6 +81,23 @@ namespace LED_DRIVER
             }
         }
 
+        // Three distinct outputs, one each. Anything else would leave an output
+        // permanently dark and double up another.
+        bool is_permutation(const std::array<Channel, CHANNEL_COUNT>& map)
+        {
+            std::array<bool, CHANNEL_COUNT> seen = {};
+            for (const Channel channel : map)
+            {
+                const auto index = static_cast<size_t>(channel);
+                if (index >= CHANNEL_COUNT || seen[index])
+                {
+                    return false;
+                }
+                seen[index] = true;
+            }
+            return true;
+        }
+
         // A PT4115 with a floating DIM pin sits at full brightness, so an inverting
         // driver needs the duty flipped on the way to the hardware.
         uint32_t to_hardware_duty(uint32_t duty)
@@ -114,6 +130,19 @@ namespace LED_DRIVER
         build_tables();
         _active_low = cfg.active_low;
 
+        if (is_permutation(cfg.colour_channels))
+        {
+            for (size_t i = 0; i < CHANNEL_COUNT; ++i)
+            {
+                _colour_channel[i] = static_cast<size_t>(cfg.colour_channels[i]);
+            }
+        }
+        else
+        {
+            ESP_LOGW(TAG, "colour map is not a permutation, using a, b, c in order");
+            _colour_channel = {0, 1, 2};
+        }
+
         ledc_timer_config_t timer = {
             .speed_mode      = PWM_MODE,
             .duty_resolution = PWM_RESOLUTION,
@@ -131,11 +160,10 @@ namespace LED_DRIVER
             return std::unexpected(LED_ERRORS::TIMER_CONFIG_FAILED);
         }
 
-        const std::array<int, CHANNEL_COUNT> gpios = {cfg.gpio_red, cfg.gpio_green, cfg.gpio_blue};
         for (size_t i = 0; i < CHANNEL_COUNT; ++i)
         {
             ledc_channel_config_t channel = {
-                .gpio_num   = gpios[i],
+                .gpio_num   = cfg.gpio[i],
                 .speed_mode = PWM_MODE,
                 .channel    = LEDC_CHANNELS[i],
                 .intr_type  = LEDC_INTR_DISABLE,
@@ -150,7 +178,7 @@ namespace LED_DRIVER
                 ESP_LOGE(TAG,
                          "channel config for %s on gpio %d: %s",
                          CHANNEL_NAMES[i],
-                         gpios[i],
+                         cfg.gpio[i],
                          esp_err_to_name(err));
                 return std::unexpected(LED_ERRORS::CHANNEL_CONFIG_FAILED);
             }
@@ -161,20 +189,25 @@ namespace LED_DRIVER
         write_channels();
 
         ESP_LOGI(TAG,
-                 "ready on gpio %d/%d/%d at %lu Hz, %lu duty steps",
-                 cfg.gpio_red,
-                 cfg.gpio_green,
-                 cfg.gpio_blue,
+                 "ready: a=gpio%d b=gpio%d c=gpio%d at %lu Hz, %lu duty steps",
+                 cfg.gpio[0],
+                 cfg.gpio[1],
+                 cfg.gpio[2],
                  static_cast<unsigned long>(cfg.pwm_freq_hz),
                  static_cast<unsigned long>(PWM_MAX_DUTY + 1));
+        ESP_LOGI(TAG,
+                 "colour map: red=%s green=%s blue=%s",
+                 CHANNEL_NAMES[_colour_channel[0]],
+                 CHANNEL_NAMES[_colour_channel[1]],
+                 CHANNEL_NAMES[_colour_channel[2]]);
         return {};
     }
 
     void set_rgb(uint8_t red, uint8_t green, uint8_t blue)
     {
-        _colour_linear[RED]   = _srgb_to_linear[red];
-        _colour_linear[GREEN] = _srgb_to_linear[green];
-        _colour_linear[BLUE]  = _srgb_to_linear[blue];
+        _colour_linear[_colour_channel[0]] = _srgb_to_linear[red];
+        _colour_linear[_colour_channel[1]] = _srgb_to_linear[green];
+        _colour_linear[_colour_channel[2]] = _srgb_to_linear[blue];
         write_channels();
     }
 
@@ -195,6 +228,11 @@ namespace LED_DRIVER
     uint32_t channel_duty(Channel channel)
     {
         return _duty[static_cast<size_t>(channel)];
+    }
+
+    const char* channel_name(Channel channel)
+    {
+        return CHANNEL_NAMES[static_cast<size_t>(channel)];
     }
 
     const char* error_to_string(LED_ERRORS err)

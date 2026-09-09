@@ -2,29 +2,29 @@ menu "RGB LED Lamp"
 
     menu "LED channels"
 
-        config LAMP_GPIO_RED
-            int "Red channel GPIO"
-            default 40
+        config LAMP_GPIO_CH_A
+            int "Channel A GPIO"
+            default 12
             help
-                GPIO driving the red channel's PT4115 DIM pin. Avoid the
-                strapping pins (0, 3, 45, 46), UART0 (43, 44), the flash pins
-                (26-32) and, on this board, the octal PSRAM pins (33-37).
+                GPIO driving channel A's PT4115 DIM pin. Avoid the strapping
+                pins (0, 3, 45, 46), UART0 (43, 44), the flash pins (26-32)
+                and, on this board, the octal PSRAM pins (33-37).
 
-                40, 41 and 42 are the JTAG pins (MTDO, MTDI, MTMS). Safe at
-                boot and fine as outputs; using them only costs external JTAG
-                debugging, which this project does not use.
+                A, B and C are just the three outputs in pin order. Which
+                emitter each one lights is set below, once the lamp is built
+                and someone can see it.
 
-        config LAMP_GPIO_GREEN
-            int "Green channel GPIO"
-            default 42
+        config LAMP_GPIO_CH_B
+            int "Channel B GPIO"
+            default 13
             help
-                GPIO driving the green channel's PT4115 DIM pin.
+                GPIO driving channel B's PT4115 DIM pin.
 
-        config LAMP_GPIO_BLUE
-            int "Blue channel GPIO"
-            default 41
+        config LAMP_GPIO_CH_C
+            int "Channel C GPIO"
+            default 14
             help
-                GPIO driving the blue channel's PT4115 DIM pin.
+                GPIO driving channel C's PT4115 DIM pin.
 
         config LAMP_ACTIVE_LOW
             bool "Channels are active low"
@@ -34,6 +34,36 @@ menu "RGB LED Lamp"
                 channel on. Leave off for a PT4115 driven straight from a GPIO:
                 its DIM pin is active high, needing 2.5 V or more for full
                 current.
+
+    endmenu
+
+    menu "Colour assignment"
+
+        comment "0 is channel A, 1 is channel B, 2 is channel C"
+
+        config LAMP_CHANNEL_RED
+            int "Channel carrying the red emitter"
+            default 0
+            range 0 2
+            help
+                Which output the red star is wired to. Nobody knows this until
+                the lamp is lit: flash with the defaults, run "lamp a 100",
+                then b, then c, note what colour each one is, and set these
+                three to match. That is cheaper than resoldering, and it keeps
+                the pinout a wiring decision rather than a colour one.
+
+                The three values must be a permutation of 0, 1 and 2. If they
+                are not, the driver logs it and falls back to A, B, C in order.
+
+        config LAMP_CHANNEL_GREEN
+            int "Channel carrying the green emitter"
+            default 1
+            range 0 2
+
+        config LAMP_CHANNEL_BLUE
+            int "Channel carrying the blue emitter"
+            default 2
+            range 0 2
 
     endmenu
 

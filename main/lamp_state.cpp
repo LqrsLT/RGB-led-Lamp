@@ -10,12 +10,10 @@ namespace LAMP_STATE
     {
 
         constexpr std::array<LED_DRIVER::Channel, CHANNEL_COUNT> CHANNELS = {
-            LED_DRIVER::Channel::RED,
-            LED_DRIVER::Channel::GREEN,
-            LED_DRIVER::Channel::BLUE,
+            LED_DRIVER::Channel::A,
+            LED_DRIVER::Channel::B,
+            LED_DRIVER::Channel::C,
         };
-
-        constexpr std::array<const char*, CHANNEL_COUNT> CHANNEL_NAMES = {"red", "green", "blue"};
 
         std::atomic<bool> _on            = DEFAULT_ON;
         std::atomic<uint8_t> _brightness = DEFAULT_BRIGHTNESS;
@@ -135,7 +133,7 @@ namespace LAMP_STATE
 
     const char* channel_name(LED_DRIVER::Channel channel)
     {
-        return CHANNEL_NAMES[index_of(channel)];
+        return LED_DRIVER::channel_name(channel);
     }
 
 }  // namespace LAMP_STATE

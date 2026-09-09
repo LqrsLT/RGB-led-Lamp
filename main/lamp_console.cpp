@@ -32,12 +32,12 @@ namespace LAMP_CONSOLE
         constexpr int DECIMAL_BASE = 10;
 
         const char* const HELP_TEXT =
-            "lamp on|off|level <0-100>|rgb <rrggbb>|red|green|blue on|off|<0-100>|status";
+            "lamp on|off|level <0-100>|rgb <rrggbb>|a|b|c on|off|<0-100>|status";
 
         constexpr std::array<LED_DRIVER::Channel, LAMP_STATE::CHANNEL_COUNT> CHANNELS = {
-            LED_DRIVER::Channel::RED,
-            LED_DRIVER::Channel::GREEN,
-            LED_DRIVER::Channel::BLUE,
+            LED_DRIVER::Channel::A,
+            LED_DRIVER::Channel::B,
+            LED_DRIVER::Channel::C,
         };
 
         // Percent of perceived brightness to the driver's 0..255 level, the same
@@ -105,7 +105,7 @@ namespace LAMP_CONSOLE
 
             for (size_t i = 0; i < CHANNELS.size(); ++i)
             {
-                printf("  %-5s %-3s at %ld%%, duty %5lu of 16383\n",
+                printf("  %s %-3s at %ld%%, duty %5lu of 16383\n",
                        LAMP_STATE::channel_name(CHANNELS[i]),
                        state.channel_on[i] ? "on" : "off",
                        brightness_to_percent(state.channel_level[i]),
@@ -113,7 +113,7 @@ namespace LAMP_CONSOLE
             }
         }
 
-        // `lamp red off`, `lamp green 40`. One channel's switch and trim.
+        // `lamp a off`, `lamp b 40`. One channel's switch and trim.
         esp_err_t run_channel(size_t channel, int argc, char** argv)
         {
             if (argc < 1)

@@ -48,16 +48,20 @@ namespace MATTER_HANDLER
         constexpr uint16_t COLOUR_CAPABILITIES = 0x01 | 0x08 | 0x10;
 
         constexpr std::array<LED_DRIVER::Channel, LAMP_STATE::CHANNEL_COUNT> CHANNELS = {
-            LED_DRIVER::Channel::RED,
-            LED_DRIVER::Channel::GREEN,
-            LED_DRIVER::Channel::BLUE,
+            LED_DRIVER::Channel::A,
+            LED_DRIVER::Channel::B,
+            LED_DRIVER::Channel::C,
         };
 
         uint16_t _endpoint_id = 0;
 
-        // One dimmable light per colour channel, so a controller can dim or switch
-        // a single emitter. Matter has no per channel concept inside a colour
+        // One dimmable light per output, so a controller can dim or switch a
+        // single emitter. Matter has no per channel concept inside a colour
         // light, so extra endpoints are the only way to address them.
+        //
+        // They are created in a, b, c order and keep that order for good: the
+        // endpoint ids are stored in the fabric, so renumbering them would make
+        // every controller point at the wrong emitter.
         std::array<uint16_t, LAMP_STATE::CHANNEL_COUNT> _channel_endpoint = {};
 
         // Google Home writes CurrentX and CurrentY as two separate writes.
@@ -446,7 +450,7 @@ namespace MATTER_HANDLER
             }
         }
 
-        // Which colour channel an endpoint drives, or -1 for the colour light and
+        // Which output an endpoint drives, or -1 for the colour light and
         // anything else.
         int channel_for_endpoint(uint16_t endpoint_id)
         {

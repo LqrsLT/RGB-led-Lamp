@@ -9,6 +9,9 @@
 // The lamp's one source of truth: on/off, brightness, colour, and the three
 // channels' own on/off and trim.
 //
+// Channels are a, b and c, the driver's three outputs. Which emitter each one
+// lights is the driver's business, set from Kconfig.
+//
 // Matter's attribute store is a mirror of this, never the other way round. Two
 // sources of truth is how the Home app and the lamp end up disagreeing about
 // whether the light is on.
@@ -19,7 +22,7 @@
 namespace LAMP_STATE
 {
 
-    constexpr size_t CHANNEL_COUNT = 3;
+    constexpr size_t CHANNEL_COUNT = LED_DRIVER::CHANNEL_COUNT;
 
     struct Snapshot
     {
