@@ -94,12 +94,12 @@ xtensa-esp32s3-elf-addr2line -e build/RGBLedLamp.elf 0x40123456
 
 ## Known-good builds
 
-Both on 2026-08-21, IDF 5.5.4, esp-matter `71caf4cf`:
+Both on 2026-09-09, IDF 5.5.4, esp-matter `71caf4cf`, after the channels went neutral:
 
 | Build | Binary | Free in ota_0 | Hardware |
 |---|---|---|---|
-| No Matter | ~297 KB (0x48890) | 85% | builds, not flashed |
-| Matter | ~1.5 MB (0x17afa0) | 21% | **flashed and exercised 2026-08-21** |
+| No Matter | ~298 KB (0x48dd0) | 85% | builds, not flashed |
+| Matter | ~1.5 MB (0x17b0d0) | 21% | builds; last flashed 2026-08-21 on the now dead board |
 
 The Matter build is what the board is running: boot banner, four Matter endpoints, state
 restored from the attribute store, console commands driving all three channels, and state

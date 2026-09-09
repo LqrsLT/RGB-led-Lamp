@@ -26,13 +26,13 @@ as provisional until the bench test says otherwise.
                     │           [PT4115 #1]    [PT4115 #2]    [PT4115 #3]   [12V→5V buck]
                  220 µF bulk    +100µF/100nF  +100µF/100nF  +100µF/100nF          │
                     │            at its pads   at its pads   at its pads          │
-                    │             RED star      GREEN star     BLUE star      Schottky
+                    │             star on A      star on B      star on C     Schottky
                     │                                                            │
                     │              DIM ▲          DIM ▲          DIM ▲       5 V pin
                     │                  │              │              │            │
                     └──── GND ─────────┴──────────────┴──────────────┴──── ESP32-S3 devkit
                          (star point)  │              │              │
-                                   GPIO 40        GPIO 42        GPIO 41
+                                   GPIO 12        GPIO 13        GPIO 14
                                    220Ω series   220Ω series   220Ω series
                                     + 10k↓         + 10k↓         + 10k↓
 ```
@@ -257,13 +257,38 @@ Do not assign a channel to these:
 | 33-37 | octal PSRAM — the bench board has 8 MB of it, so these are taken |
 | 43, 44 | UART0, the serial console (and the CH343 bridge) |
 
-GPIO 40, 41, 42 are the Kconfig defaults. They are the JTAG pins (MTDO, MTDI, MTMS): safe
-at boot, fine as outputs, and using them only costs external JTAG debugging, which this
-project does not do. Still worth a look at the silkscreen before soldering.
+GPIO 12, 13 and 14 are the Kconfig defaults, one per output. They are plain pins with
+nothing else attached, unlike the old 40, 41, 42 defaults, which were the JTAG pins. Still
+worth a look at the silkscreen before soldering.
 
-Green is on 42 and blue on 41, which is not the numeric order it looks like it should be.
-That is how the bench wiring runs, checked on 2026-08-21 after asking for red and blue and
-getting green. If the emitters ever get rewired, the Kconfig defaults move with them.
+## The firmware does not know which star is which
+
+The outputs are called **a, b and c**, not red, green and blue. Channel a is whatever is
+on GPIO 12, and nothing in the firmware assumes what colour that is.
+
+This exists because the previous build produced green when the console was asked for red,
+and the fix at the time was to swap the Kconfig pin numbers. That is the wrong lever: it
+ties "which pin" to "what colour", so learning the colour order means re-deciding the
+pinout. They are separate facts and they now live in separate settings.
+
+Three Kconfig values carry the colour map, under "Colour assignment":
+
+| Setting | Means |
+|---|---|
+| `LAMP_CHANNEL_RED` | which output the red star is on, 0 for a, 1 for b, 2 for c |
+| `LAMP_CHANNEL_GREEN` | same for green |
+| `LAMP_CHANNEL_BLUE` | same for blue |
+
+Defaults are 0, 1, 2, so out of the box a is red, b is green, c is blue. Bring-up order:
+
+1. Flash as built. Wire the stars in any order.
+2. `lamp a 100`, then `lamp b 100`, then `lamp c 100`. Note the colour each one gives.
+3. Set the three values in `idf.py menuconfig` to match. Reflash.
+4. The colour light endpoint now mixes correctly.
+
+The three must be a permutation of 0, 1 and 2. Anything else would leave one output dark
+and double another, so the driver logs a warning and falls back to a, b, c in order rather
+than booting into a silently wrong mix.
 
 ## Safety notes
 

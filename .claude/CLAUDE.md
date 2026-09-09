@@ -18,7 +18,9 @@ assumes a pinout, a strip, or a current.
 - **MCU:** ESP32-S3 devkit on `/dev/ttyACM0` — rev v0.2, 16 MB flash, 8 MB octal PSRAM,
   CH343 bridge. Built for a 4 MB layout so it runs on any module. Console is UART0.
 - **Output:** 3 × LEDC PWM channels, one shared timer, into the DIM pin of a **PT4115**
-  constant-current driver per colour, feeding Cree star LEDs. 3.3 V drives DIM directly.
+  constant-current driver each, feeding Cree star LEDs. The channels are **a, b and c**,
+  on GPIO 12, 13 and 14: which star is which colour is a Kconfig map, not a pin choice,
+  because the wiring order is not known until the lamp is lit. 3.3 V drives DIM directly.
   PWM must run **slow** (~500 Hz) — the PT4115's dimming ratio collapses from 5000:1 at
   100 Hz to 25:1 at 20 kHz. The Kconfig default is 500 Hz, to be confirmed on the bench.
 - **Framework:** ESP-IDF 5.5.4 at `/home/lqrslt/esp-idf-v5.5.4`. No Arduino.
@@ -40,7 +42,7 @@ sweep and its raw UART reader are gone.
 | `main/main.cpp` | glue only: banner, NVS, driver, Matter, console |
 | `main/lamp_state.cpp` | the one source of truth. Lamp on/off, brightness, colour, plus each channel's own on/off and trim |
 | `main/matter_handler.cpp` | four endpoints, attribute callbacks, mirroring, restore at boot |
-| `main/lamp_console.cpp` | `lamp on \| off \| level <0-100> \| rgb <rrggbb> \| red\|green\|blue on\|off\|<0-100> \| status` |
+| `main/lamp_console.cpp` | `lamp on \| off \| level <0-100> \| rgb <rrggbb> \| a\|b\|c on\|off\|<0-100> \| status` |
 | `components/led_driver/` | colour, perceived brightness and a per channel gain to three PWM duties |
 
 Matter topology: endpoint 1 is the Extended Color Light (colour + master brightness),

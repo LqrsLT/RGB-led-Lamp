@@ -6,18 +6,20 @@ def cx(c): return X0 + (c - 1) * P
 def cy(r): return Y0 + (r - 1) * P
 
 BOARD = (62, 128, 660, 520)          # x, y, w, h
-LANES = [("RED",   4,  "GPIO 40", "#e74c3c"),
-         ("GREEN", 10, "GPIO 42", "#27ae60"),
-         ("BLUE",  16, "GPIO 41", "#3498db")]
-ESP_COL = {"RED": 22, "GREEN": 23, "BLUE": 24}
-ROUTE_Y = {"RED": 469, "GREEN": 495, "BLUE": 521}
+# Outputs, not colours. Which star ends up on which is a Kconfig setting,
+# decided once the lamp is lit. The greys keep the drawing from implying one.
+LANES = [("A", 4,  "GPIO 12", "#7f8c8d"),
+         ("B", 10, "GPIO 13", "#7f8c8d"),
+         ("C", 16, "GPIO 14", "#7f8c8d")]
+ESP_COL = {"A": 22, "B": 23, "C": 24}
+ROUTE_Y = {"A": 469, "B": 495, "C": 521}
 
 o = []
 a = o.append
 
 a('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 900" width="1190" height="900">')
 a('''<!--
-  RGB LED Lamp - perfboard layout, 2026-09-03
+  RGB LED Lamp - perfboard layout, 2026-09-09
   ===========================================
   Board: 24 columns x 18 rows of isolated pads (7 x 9 cm double sided).
   Grid maths:  x = 95 + (col-1)*26     y = 170 + (row-1)*26
@@ -129,7 +131,7 @@ for name, c, gpio, colr in LANES:
 # ---- ESP header ----
 a(f'<rect x="{cx(21)-15}" y="{cy(16)-15}" width="{cx(24)-cx(21)+30}" height="30" rx="4" '
   f'fill="#2c3e50" stroke="#ecf0f1" stroke-width="1.6"/>')
-for col, tag in ((21, "G"), (22, "40"), (23, "42"), (24, "41")):
+for col, tag in ((21, "G"), (22, "12"), (23, "13"), (24, "14")):
     a(f'<text class="t onbrdb" x="{cx(col)}" y="{cy(16)+4}" text-anchor="middle">{tag}</text>')
 a(f'<text class="t onbrd" x="{cx(21)-20}" y="{cy(16)+4}" text-anchor="end">to ESP32</text>')
 link([(cx(21), cy(16)), (cx(21), cy(ROWS))])
@@ -157,7 +159,9 @@ line("empty footprint. This is the critical part.", "note", 19, 22)
 line("2.  Measure the DIM pad to GND with 12 V on:", "note")
 line("under 3 V is fine, ~8 V means lift its pull-up.", "note", 19, 22)
 line("3.  LED+ and LED− go straight from the module", "note")
-line("to the star. They never touch this board.", "note", 28, 22)
+line("to the star. They never touch this board.", "note", 19, 22)
+line("4.  Any star on any lane. Light each one, then", "note")
+line("set the colour map in menuconfig.", "note", 28, 22)
 
 line("Wires from each module to the board", "head", 24)
 line("Three per channel, into the labelled pads:", "note", 22)

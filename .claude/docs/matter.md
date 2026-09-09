@@ -29,9 +29,14 @@ Four endpoints: the lamp, and one per colour channel.
 | Endpoint | Device type | Carries |
 |---|---|---|
 | 1 | `extended_color_light` | colour, master brightness, master on/off |
-| 2 | `dimmable_light` | red channel: on/off + level |
-| 3 | `dimmable_light` | green channel: on/off + level |
-| 4 | `dimmable_light` | blue channel: on/off + level |
+| 2 | `dimmable_light` | channel a: on/off + level |
+| 3 | `dimmable_light` | channel b: on/off + level |
+| 4 | `dimmable_light` | channel c: on/off + level |
+
+Endpoints 2, 3 and 4 are the driver's three outputs, not three named colours. Which star
+each one lights is a Kconfig setting, see `hardware.md`. The order is fixed for good: the
+endpoint ids live in the fabric, so renumbering them would point every controller at the
+wrong emitter.
 
 The channel endpoints exist because Matter has no per channel concept inside a colour
 light, and the lamp needs each emitter dimmable and switchable on its own. Output is the
@@ -127,8 +132,8 @@ matter esp lamp status
 matter esp lamp on
 matter esp lamp level 40
 matter esp lamp rgb ff8800
-matter esp lamp red 50       # one channel's trim, percent
-matter esp lamp green off    # one channel off, keeps its level
+matter esp lamp a 50         # one channel's trim, percent
+matter esp lamp b off        # one channel off, keeps its level
 matter esp factoryreset      # chip-shell builtin, drops the fabric
 ```
 

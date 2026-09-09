@@ -78,9 +78,9 @@
 <text class="t pin" x="316" y="437">220 µF</text>
 <text class="t pin" x="316" y="453">bulk</text>
 
-<!-- ============ CHANNEL: RED ============ -->
+<!-- ============ CHANNEL: A ============ -->
 <g transform="translate(420,0)">
-  <text class="t head" x="105" y="238" text-anchor="middle" fill="#c0392b">RED — PT4115 #1</text>
+  <text class="t head" x="105" y="238" text-anchor="middle" fill="#566573">A — PT4115 #1</text>
   <rect class="box" x="0" y="250" width="210" height="140" rx="4"/>
   <text class="t lbl" x="105" y="300" text-anchor="middle">PT4115 module</text>
   <text class="t pin" x="105" y="322" text-anchor="middle">Rs: fit 0.30 Ω</text>
@@ -133,12 +133,12 @@
   <line class="sig" x1="50" y1="683" x2="50" y2="705"/>
   <text class="t pin" x="66" y="668">220 Ω</text>
   <rect class="tag" x="-20" y="705" width="150" height="34" rx="4"/>
-  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 40</text>
+  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 12</text>
 </g>
 
-<!-- ============ CHANNEL: GREEN ============ -->
+<!-- ============ CHANNEL: B ============ -->
 <g transform="translate(760,0)">
-  <text class="t head" x="105" y="238" text-anchor="middle" fill="#1e8449">GREEN — PT4115 #2</text>
+  <text class="t head" x="105" y="238" text-anchor="middle" fill="#566573">B — PT4115 #2</text>
   <rect class="box" x="0" y="250" width="210" height="140" rx="4"/>
   <text class="t lbl" x="105" y="300" text-anchor="middle">PT4115 module</text>
   <text class="t pin" x="105" y="322" text-anchor="middle">Rs: fit 0.30 Ω</text>
@@ -191,12 +191,12 @@
   <line class="sig" x1="50" y1="683" x2="50" y2="705"/>
   <text class="t pin" x="66" y="668">220 Ω</text>
   <rect class="tag" x="-20" y="705" width="150" height="34" rx="4"/>
-  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 42</text>
+  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 13</text>
 </g>
 
-<!-- ============ CHANNEL: BLUE ============ -->
+<!-- ============ CHANNEL: C ============ -->
 <g transform="translate(1100,0)">
-  <text class="t head" x="105" y="238" text-anchor="middle" fill="#2471a3">BLUE — PT4115 #3</text>
+  <text class="t head" x="105" y="238" text-anchor="middle" fill="#566573">C — PT4115 #3</text>
   <rect class="box" x="0" y="250" width="210" height="140" rx="4"/>
   <text class="t lbl" x="105" y="300" text-anchor="middle">PT4115 module</text>
   <text class="t pin" x="105" y="322" text-anchor="middle">Rs: fit 0.30 Ω</text>
@@ -249,7 +249,7 @@
   <line class="sig" x1="50" y1="683" x2="50" y2="705"/>
   <text class="t pin" x="66" y="668">220 Ω</text>
   <rect class="tag" x="-20" y="705" width="150" height="34" rx="4"/>
-  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 41</text>
+  <text class="t lbl" x="55" y="727" text-anchor="middle" fill="#1a5276">GPIO 14</text>
 </g>
 
 <!-- ============ CONTROL SECTION (below the GND rail) ============ -->
@@ -257,9 +257,9 @@
 <circle class="dot" cx="120" cy="790" r="5"/>
 <rect class="box" x="60" y="850" width="420" height="180" rx="4"/>
 <text class="t head" x="80" y="878">ESP32-S3 devkit</text>
-<text class="t lbl" x="80" y="906">GPIO 40  →  RED DIM</text>
-<text class="t lbl" x="80" y="928">GPIO 42  →  GREEN DIM</text>
-<text class="t lbl" x="80" y="950">GPIO 41  →  BLUE DIM</text>
+<text class="t lbl" x="80" y="906">GPIO 12  →  channel A DIM</text>
+<text class="t lbl" x="80" y="928">GPIO 13  →  channel B DIM</text>
+<text class="t lbl" x="80" y="950">GPIO 14  →  channel C DIM</text>
 <text class="t lbl" x="80" y="978">5 V pin  ←  +5V (from buck)</text>
 <text class="t lbl" x="80" y="1000">GND      →  star point</text>
 <text class="t pin" x="266" y="1000">LEDC, one shared timer, 500 Hz</text>
