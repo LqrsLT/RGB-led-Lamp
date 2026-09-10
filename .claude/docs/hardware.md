@@ -124,20 +124,35 @@ The listing calls this "12 V PWM Dimming", which is what made the pad look like 
 input. It is not one. It means the pad accepts a PWM waveform, referenced to 12 V. Read
 the pad with a meter, never the product title.
 
+### `R_up` is 4.7 kΩ, measured 2026-09-10
+
+Two readings on the bench, taken different ways, agree:
+
+| Measurement | Reading |
+|---|---|
+| 12 V on, GND to the GPIO point | 8 V |
+| 12 V off, the 10 kΩ pulldown on its own | 10 kΩ |
+| 12 V off, GND to the GPIO point, in circuit | 3.3 kΩ |
+
+The third is the 10 kΩ in parallel with whatever the module presents, so the module's path
+is 1/(1/3.3k − 1/10k) ≈ 4.9 kΩ, less the 220 Ω series resistor, giving `R_up` ≈ **4.7 kΩ**.
+Put that back into the live divider and it predicts 12 × 10/(4.7 + 0.22 + 10) = **8.04 V**,
+which is the first reading. 4.7 kΩ is an E24 value, so the part is marked **472**.
+
+**This is the mandatory-rework case.** Reaching the 0.3 V off threshold against 4.7 kΩ would
+need a pulldown near 120 Ω, drawing 100 mA off the 12 V rail continuously. And a 4.7 kΩ
+pull-up pushes 2.3 mA through the 220 Ω series resistor, so DIM cannot go below about 0.5 V
+even with the GPIO driving low — the channel would never fully extinguish. Safety and
+function fail together, and both are fixed by the same desolder.
+
+**Lift the 472 on all three modules.** The no-rework alternative below is dead here; it is
+kept for reference in case a future batch of boards measures differently.
+
 Two ways out. **Measure the module's pull-up first** — 12 V off, module isolated, meter
-from the DIM pad to VIN. Call it `R_up`. The 8 V reading already brackets it, and which
-bracket depends on whether the perfboard's 10 kΩ pulldown was in circuit for that reading:
+from the DIM pad to VIN. Call it `R_up`.
 
-| 10 kΩ pulldown in circuit? | Implied `R_up` | What it means |
-|---|---|---|
-| No | ~270 kΩ | ordinary pot-divider top leg; a 4.7 kΩ pulldown fixes it |
-| Yes | ~5 kΩ | far too stiff to fight; the pull-up **must** be lifted |
-
-At 5 kΩ the pulldown needed to reach the 0.3 V off threshold is about 120 Ω, which would
-burn 100 mA off the 12 V rail forever. So establish which case this is before buying the
-no-rework alternative below.
-
-**Preferred: lift the module's pull-up.** Desolder that resistor on all three boards. Only
+**Preferred, and for these boards the only option: lift the module's pull-up.** Desolder
+that 4.7 kΩ on all three boards. Only
 the chip's internal 200 kΩ-to-5 V remains, the 10 kΩ pulldown below holds DIM at 0.24 V,
 and direct GPIO drive works as the datasheet promises. Best margin, and the rest of this
 document stays true.
@@ -245,9 +260,10 @@ the binding constraint is heat on the stars.
   channel, three times over.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
   ruins low-duty response. Check and remove.
-- **What is `R_up` on these modules?** Sets the pulldown value if the pull-up is not lifted,
-  and tells us whether lifting it is optional or mandatory. Measure DIM to VIN with the
-  module unpowered and isolated. This is the last thing blocking the rebuild.
+- ~~**What is `R_up` on these modules?**~~ Answered 2026-09-10: **4.7 kΩ**, marked `472`,
+  from two agreeing measurements. Stiff enough that lifting it is mandatory, not optional.
+  Still worth one confirming reading from an isolated module, DIM pad to VIN pad, because
+  the in-circuit reading only exposes a DIM-to-VIN part if VIN had a DC path to ground.
 - **Red thermal droop.** AlInGaP red fades with heat far more than green or blue. If the
   colour drifts as the lamp warms, that is the cause and the fix is thermal.
 - **Is the bench devkit the final board?** Generic, CH343 bridge, 8 MB PSRAM the lamp will

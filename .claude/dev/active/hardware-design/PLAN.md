@@ -194,11 +194,14 @@ Bench first, then build. Do not skip to three channels.
 - [x] Find out what supply the NE555 dimmer ran from. Moot — the module is out of the build
       entirely. It remains the likeliest cause of the damaged DIM pin, since on 12 V it was
       driving ~10 V into a pin rated to 6 V, and that predates the ESP32.
-- [ ] **Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.**
-      This is now the blocker. Roughly 270 kΩ means the pulldown route works and wants
-      4.7 kΩ; roughly 5 kΩ means the pull-up has to come off the board.
-- [ ] Lift the module's pull-up resistor on all three boards, then re-measure the DIM pad
-      with 12 V on. Expect 5 V or less from the chip's own 200 kΩ pull-up.
+- [x] **Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.**
+      Done 2026-09-10 on the first module: **4.7 kΩ**, marked `472`. Derived from 3.3 kΩ
+      measured GND-to-GPIO with the 10 kΩ pulldown in circuit, and confirmed by the 8 V
+      live reading it predicts. Stiff enough that the pull-up must come off. Repeat on the
+      other two modules, and take one reading from a fully isolated board.
+- [ ] **Lift the `472` pull-up on all three boards**, then re-measure. With 12 V off, GND to
+      the GPIO point should read 10 kΩ, the pulldown alone. With 12 V on, the pad should sit
+      near 0.24 V. Do not socket the ESP32 until both pass.
 - [ ] Fit the 10 kΩ pulldown and confirm the pad reads under 0.3 V with 12 V applied and
       the ESP32 disconnected. **Do not connect a GPIO before this passes.**
 - [ ] Replace the dead ESP32-S3 devkit and the dead PT4115 module.

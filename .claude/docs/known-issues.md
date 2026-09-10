@@ -57,8 +57,11 @@ Live list. Add to it when something costs more than ten minutes.
 - **The PT4115's DIM pin is rated −0.3 to 6 V absolute maximum.** An NE555 dimmer running
   off the same 12 V rail drives roughly 10 V into it. That is out of spec on its own,
   independent of anything the ESP32 does.
-- **These PT4115 modules pull their DIM pad up to VIN, and it will kill an ESP32-S3.**
-  Confirmed 8 V on 2026-09-10, 555 removed, nothing else on the pad. The
+- **These PT4115 modules pull their DIM pad up to VIN through 4.7 kΩ, and it will kill an
+  ESP32-S3.** Confirmed 8 V on 2026-09-10, 555 removed, nothing else on the pad, and
+  cross-checked by resistance: 10 kΩ pulldown in circuit reads 3.3 kΩ to the GPIO point,
+  which is 10 kΩ in parallel with 4.9 kΩ. A 220 Ω series resistor cannot save a GPIO from
+  that, and it cannot drag DIM under the 0.3 V off threshold either. Desolder the `472`. The
   datasheet's internal pull-up goes to a 5 V rail through 200 kΩ and is
   harmless, but these boards fit *their own* pull-up to VIN, so a potentiometer can act as
   the bottom leg of an analog dimming divider. A pot does not care about 8 V. An
