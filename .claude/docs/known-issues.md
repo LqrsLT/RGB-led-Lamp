@@ -47,16 +47,18 @@ Live list. Add to it when something costs more than ten minutes.
   goes to VIN, so the 8 V pad below spikes with it. Fit 100 µF plus 100 nF at each
   module's own pads. Bulk capacitance back at the PSU does not help; the wire between
   them is the problem.
-- **A DC meter on a PWM line reads the average, not the peak.** The DIM pad on these
-  modules measured 8 V on 2026-09-03 and that was written up as a pull-up to VIN. But the
-  lamp's previous dimmer was an NE555 module, and a bipolar NE555 on 12 V swings to about
-  10 V — which at ~75% duty averages to exactly 8 V on a meter. The reading is provisional
-  until it is retaken with the 555 unwired. Measure a switching node with a scope, or with
-  everything that could be driving it disconnected.
+- **A DC meter on a PWM line reads the average, not the peak.** The DIM pad measured 8 V on
+  2026-09-03 and was written up as a pull-up to VIN. That was doubted for a week, because
+  the lamp's previous dimmer was an NE555 module and a bipolar NE555 on 12 V swings to about
+  10 V, which at ~75% duty averages to exactly 8 V on a meter. Retaken on 2026-09-10 with
+  the 555 physically removed: still 8 V, so the pull-up is real. The lesson survives the
+  false alarm — measure a switching node with a scope, or with everything that could be
+  driving it disconnected.
 - **The PT4115's DIM pin is rated −0.3 to 6 V absolute maximum.** An NE555 dimmer running
   off the same 12 V rail drives roughly 10 V into it. That is out of spec on its own,
   independent of anything the ESP32 does.
-- **If the PT4115 module's DIM pad is pulled up to VIN, it will kill an ESP32-S3.** The
+- **These PT4115 modules pull their DIM pad up to VIN, and it will kill an ESP32-S3.**
+  Confirmed 8 V on 2026-09-10, 555 removed, nothing else on the pad. The
   datasheet's internal pull-up goes to a 5 V rail through 200 kΩ and is
   harmless, but these boards fit *their own* pull-up to VIN, so a potentiometer can act as
   the bottom leg of an analog dimming divider. A pot does not care about 8 V. An

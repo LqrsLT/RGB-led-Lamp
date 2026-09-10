@@ -3,8 +3,8 @@
 **Status: first wiring attempt destroyed hardware.** On 2026-09-03 a hand-soldered
 build — 12 V to the drivers, grounds common, GPIOs straight onto the DIM pads — killed the
 ESP32-S3 and one PT4115 module. Two causes are written up below: the modules ship with no
-input capacitor, and the DIM pad measured 8 V. That second number is **not yet trusted**,
-see below. The design lives in `.claude/dev/active/hardware-design/PLAN.md`; this
+input capacitor, and the DIM pad sits at 8 V. That second number was **confirmed on
+2026-09-10** with the NE555 dimmer physically removed. The design lives in `.claude/dev/active/hardware-design/PLAN.md`; this
 file is the reference for what was decided and what is still unknown. Treat every number
 as provisional until the bench test says otherwise.
 
@@ -99,21 +99,18 @@ Two consequences, and together they explain 2026-09-03 better than the DIM pad d
 short leads.** The 220 µF bulk at the PSU does not substitute for this — the whole problem
 is the inductance of the wire between the two.
 
-## The DIM pad measured 8 V, and that number needs re-taking
+## The DIM pad sits at 8 V — confirmed
 
-**2026-09-03: 12 V applied, DIM to GND read 8 V. Provisional — the measurement may be an
-artifact.** Before the ESP32, this lamp was dimmed by an NE555 PWM generator module. A
-bipolar NE555 on a 12 V rail swings its output to roughly 10 V, and a DC multimeter on a
-PWM waveform reads the average, not the peak: 10 V at about 75% duty reads 8 V. If that
-module was still wired, or even just powered from the same rail, the 8 V says nothing
-about the PT4115 board.
+**2026-09-03: 12 V applied, DIM to GND read 8 V. 2026-09-10: same reading, with the NE555
+dimmer physically removed from the build and nothing else on the pad.** The measurement was
+provisional for a week because a bipolar NE555 on a 12 V rail swings to roughly 10 V, and a
+DC meter on a PWM waveform reads the average — 10 V at about 75% duty reads 8 V. That
+explanation is now ruled out. The 555 is gone, the reading did not move, so the module's
+pull-up to VIN is real.
 
-**Re-measure with the 555 physically unwired and the meter the only thing on the pad.**
-Under about 5 V means there is no added pull-up and the paragraphs below do not apply — a
-10 kΩ pulldown and a 220 Ω series resistor are then the whole fix. A steady 8 V means the
-pull-up is real.
-
-The rest of this section assumes the pull-up turns out to be real.
+That makes the module's DIM pad a hard blocker: **no GPIO goes near it until the pull-up is
+dealt with**, and the ESP32 must not be seated in its socket while 12 V is on a channel
+whose pad still reads 8 V.
 
 The bare PT4115 pulls DIM up to an internal 5 V rail through 200 kΩ — microamps, harmless
 to a GPIO's clamp. These modules fit *their own* pull-up to VIN on top of that, because
@@ -128,7 +125,17 @@ input. It is not one. It means the pad accepts a PWM waveform, referenced to 12 
 the pad with a meter, never the product title.
 
 Two ways out. **Measure the module's pull-up first** — 12 V off, module isolated, meter
-from the DIM pad to VIN. Call it `R_up`.
+from the DIM pad to VIN. Call it `R_up`. The 8 V reading already brackets it, and which
+bracket depends on whether the perfboard's 10 kΩ pulldown was in circuit for that reading:
+
+| 10 kΩ pulldown in circuit? | Implied `R_up` | What it means |
+|---|---|---|
+| No | ~270 kΩ | ordinary pot-divider top leg; a 4.7 kΩ pulldown fixes it |
+| Yes | ~5 kΩ | far too stiff to fight; the pull-up **must** be lifted |
+
+At 5 kΩ the pulldown needed to reach the 0.3 V off threshold is about 120 Ω, which would
+burn 100 mA off the 12 V rail forever. So establish which case this is before buying the
+no-rework alternative below.
 
 **Preferred: lift the module's pull-up.** Desolder that resistor on all three boards. Only
 the chip's internal 200 kΩ-to-5 V remains, the 10 kΩ pulldown below holds DIM at 0.24 V,
@@ -218,7 +225,7 @@ the binding constraint is heat on the stars.
 | Driver | PT4115 constant-current, one per channel | bare emitters need current regulation |
 | Input capacitor | 100 µF + 100 nF at each module's own VIN/GND pads | the factory leaves the footprint empty; without it VIN spikes on every switching edge |
 | Sense resistor | replace the fitted `1R` with 0.30 Ω | the boards ship at 100 mA, the target is 350 mA |
-| DIM drive | ESP32 GPIO through 220 Ω, and lift the module's pull-up if the re-measurement confirms one | never wire a GPIO to that pad without metering it first |
+| DIM drive | ESP32 GPIO through 220 Ω, and lift the module's pull-up | the 8 V pad was confirmed on 2026-09-10; never wire a GPIO to that pad without metering it first |
 | DIM default state | 10 kΩ pulldown to GND | floating DIM is full brightness |
 | GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
 | PWM | LEDC, one shared timer, ~500 Hz | dimming depth; 20 kHz would floor at 4% duty |
@@ -233,13 +240,14 @@ the binding constraint is heat on the stars.
 - **Exact Cree part and bin.** Sets Vf, current ceiling, heatsink size.
 - **Heatsinking.** ~1 W per star at 350 mA needs somewhere to go. Also an enclosure question.
 - **Bare ICs instead of these modules?** Answered for now: modules, already bought. But the
-  8 V DIM pad is a real argument for bare SOT89-5 on a board of our own, where the DIM node
-  is whatever we design it to be. Cost is picking an inductor, Schottky and input caps per
+  8 V DIM pad is confirmed, not suspected, and it is a real argument for bare SOT89-5 on a
+  board of our own, where the DIM node is whatever we design it to be. Cost is picking an inductor, Schottky and input caps per
   channel, three times over.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
   ruins low-duty response. Check and remove.
-- **What is `R_up` on these modules?** Sets the pulldown value if the pull-up is not lifted.
-  Measure DIM to VIN with the module unpowered and isolated.
+- **What is `R_up` on these modules?** Sets the pulldown value if the pull-up is not lifted,
+  and tells us whether lifting it is optional or mandatory. Measure DIM to VIN with the
+  module unpowered and isolated. This is the last thing blocking the rebuild.
 - **Red thermal droop.** AlInGaP red fades with heat far more than green or blue. If the
   colour drifts as the lamp warms, that is the cause and the fix is thermal.
 - **Is the bench devkit the final board?** Generic, CH343 bridge, 8 MB PSRAM the lamp will

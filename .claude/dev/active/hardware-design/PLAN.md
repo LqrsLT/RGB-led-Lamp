@@ -187,14 +187,16 @@ Bench first, then build. Do not skip to three channels.
 - [ ] Inspect the module's DIM pin for a fitted capacitor. Some boards add one for analog
       dimming or soft start; it makes PWM sluggish and destroys low-duty response. Remove
       it if present.
-- [ ] **Re-measure the DIM pad against GND with 12 V applied, the NE555 dimmer physically
-      unwired, and the meter the only thing on the pad.** A first reading on 2026-09-03 gave
-      8 V, but a DC meter averages a PWM waveform and a 12 V NE555 averages to about that,
-      so the number is not trusted. Under 5 V means no added pull-up and the fix is just the
-      pulldown and series resistor. See `docs/hardware.md`.
-- [ ] Find out what supply the NE555 dimmer ran from. On 12 V it was driving ~10 V into a
-      DIM pin rated to 6 V, which is its own fault and predates the ESP32.
-- [ ] Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.
+- [x] **Re-measure the DIM pad against GND with 12 V applied, the NE555 dimmer physically
+      unwired, and the meter the only thing on the pad.** Done 2026-09-10: **still 8 V**.
+      The 555 was gone and connected to nothing, so the averaging explanation is dead and
+      the module's pull-up to VIN is real. See `docs/hardware.md`.
+- [x] Find out what supply the NE555 dimmer ran from. Moot — the module is out of the build
+      entirely. It remains the likeliest cause of the damaged DIM pin, since on 12 V it was
+      driving ~10 V into a pin rated to 6 V, and that predates the ESP32.
+- [ ] **Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.**
+      This is now the blocker. Roughly 270 kΩ means the pulldown route works and wants
+      4.7 kΩ; roughly 5 kΩ means the pull-up has to come off the board.
 - [ ] Lift the module's pull-up resistor on all three boards, then re-measure the DIM pad
       with 12 V on. Expect 5 V or less from the chip's own 200 kΩ pull-up.
 - [ ] Fit the 10 kΩ pulldown and confirm the pad reads under 0.3 V with 12 V applied and
@@ -228,8 +230,8 @@ Bench first, then build. Do not skip to three channels.
   supersedes the low-side MOSFET design in the original version of this plan.
 - **3.3 V drives DIM through a 220 Ω series resistor, and only after the module's own
   pull-up is lifted.** The datasheet's 2.5 V threshold and 6 V ceiling describe the bare
-  chip. The modules in hand present 8 V on that pad, measured 2026-09-03, because they are
-  built for a potentiometer. This supersedes the direct-connection decision, which was
+  chip. The modules in hand present 8 V on that pad — measured 2026-09-03, confirmed
+  2026-09-10 with the NE555 gone — because they are built for a potentiometer. This supersedes the direct-connection decision, which was
   read off the datasheet and cost a devkit and a driver module.
 - **10 kΩ pulldown per DIM pin**, because floating means full brightness and the ESP32
   spends real time with its GPIOs undriven.
