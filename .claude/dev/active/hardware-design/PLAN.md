@@ -161,6 +161,8 @@ irrelevant, the lamp never uses it.
 | SS34 or 1N5819 Schottky | 1 | stops USB back-feeding the buck |
 | 220 µF electrolytic, 25 V | 1 | bulk at the PSU input |
 | Aluminium plate or heatsink | 3 | ~1 W per star above 100 mA |
+| 2N7002 or BSS138 MOSFET | 5 | one per channel, keeps the GPIO off the 8 V DIM pad |
+| 100 kΩ, 47 kΩ, 1 kΩ resistors | 5 each | gate bias, so a missing ESP32 leaves the lamp dark |
 
 `R330` rather than the 0.30 Ω quoted earlier in `docs/hardware.md`: it is a value the
 seller lists for these boards, so it matches the footprint, and 303 mA is near enough.
@@ -195,20 +197,26 @@ Bench first, then build. Do not skip to three channels.
       entirely. It remains the likeliest cause of the damaged DIM pin, since on 12 V it was
       driving ~10 V into a pin rated to 6 V, and that predates the ESP32.
 - [x] **Measure `R_up` on each module: 12 V off, module isolated, meter from DIM to VIN.**
-      Done 2026-09-10 on the first module: **4.7 kΩ**, marked `472`. Derived from 3.3 kΩ
-      measured GND-to-GPIO with the 10 kΩ pulldown in circuit, and confirmed by the 8 V
-      live reading it predicts. Stiff enough that the pull-up must come off. Repeat on the
-      other two modules, and take one reading from a fully isolated board.
-- [ ] **Lift the `472` pull-up on all three boards**, then re-measure. With 12 V off, GND to
-      the GPIO point should read 10 kΩ, the pulldown alone. With 12 V on, the pad should sit
-      near 0.24 V. Do not socket the ESP32 until both pass.
+      Done 2026-09-11: **there is no `R_up`.** The path is a diode inside the chip, 0.841 V
+      forward and open in reverse, so the ohms readings were a meter dividing that drop by
+      its own test current. Nothing to lift. See `docs/hardware.md`.
+- [ ] **Repeat the reverse-direction reading on the 2 MΩ range.** Open on 200 kΩ only proves
+      the path is above 200 kΩ. A real few-hundred-kΩ resistor there would bring the plain
+      divider back and save the transistors.
+- [ ] **Meter a PT4115 fresh from the bag: 12 V on, a 10 kΩ from DIM to GND, nothing else.**
+      About 0.24 V means the two survivors are NE555 damage and a GPIO can drive DIM
+      directly. Still 8 V means the boards are built that way. This decides the whole DIM
+      question.
+- [ ] **Fit the 2N7002 and its gate bias on one channel**, unless the fresh module comes up
+      clean. Then check the pad with 12 V on and no ESP32: it must read under 0.3 V, held
+      there by the transistor the bias turns on.
 - [ ] Fit the 10 kΩ pulldown and confirm the pad reads under 0.3 V with 12 V applied and
       the ESP32 disconnected. **Do not connect a GPIO before this passes.**
 - [ ] Replace the dead ESP32-S3 devkit and the dead PT4115 module.
-- [ ] Wire **one** channel: 12 V → PT4115 → red star, DIM to GPIO 40 with its 10 kΩ
-      pulldown, grounds common with the ESP32.
-- [ ] Power up with the ESP32 held in reset. Confirm the channel stays **dark** — this
-      proves the pulldown beats the internal pull-up.
+- [ ] Wire **one** channel: 12 V → PT4115 → one star, DIM driven per whatever the two
+      tests above settled, grounds common with the ESP32.
+- [ ] Power up with the ESP32 held in reset, then with it unplugged entirely. Confirm the
+      channel stays **dark** both times.
 - [ ] Flash and drive the channel from the console: `lamp rgb ff0000`, then `lamp level`
       at 5, 25, 50, 75, 100. Confirm it fades rather than steps. (With Matter in the
       build the same commands are `matter esp lamp ...`.)

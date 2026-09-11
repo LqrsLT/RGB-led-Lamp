@@ -124,12 +124,22 @@ The listing calls this "12 V PWM Dimming", which is what made the pad look like 
 input. It is not one. It means the pad accepts a PWM waveform, referenced to 12 V. Read
 the pad with a meter, never the product title.
 
-### `R_up` is 7.9 kΩ, measured 2026-09-11
+### There is no pull-up resistor. Settled 2026-09-11
 
-One direct reading replaces every derived one. Module unplugged from its header, 12 V off,
-meter from the DIM pad to the VIN pad: **7.9 kΩ**. Nothing is in parallel with that, so it
-supersedes the in-circuit arithmetic this section used to run. 7.9 kΩ is an E24 value marked
-`792`; an 8.2 kΩ marked `822` reading a little low is the other candidate.
+`R_up` does not exist. The DIM-to-VIN path is a diode inside the PT4115, not a resistor on
+the board, and every ohms figure this section used to quote was the meter measuring a
+junction. Three readings say so and they agree:
+
+- **It conducts one way only.** Meter COM on VIN and the positive lead on DIM reads. Swap
+  the leads and it is open. A resistor reads the same in both directions.
+- **Diode mode reads 0.841 V.** That is a forward junction drop, at the meter's own test
+  current.
+- **The 200 kΩ reading does not settle.** So the input capacitor charging is ruled out.
+
+That explains the range split. The junction holds roughly 0.8 V whatever you do, the meter
+divides that by the test current its range happens to source, and out comes 7.7 kΩ on one
+range and 21 kΩ on another. Neither number is a resistance. A hunt over the board found no
+`792` or `822` either, though many markings are worn off.
 
 The bench readings, newest last:
 
@@ -138,52 +148,80 @@ The bench readings, newest last:
 | 12 V on, GND to the GPIO point | 8 V |
 | 12 V off, the 10 kΩ pulldown on its own | 10 kΩ |
 | 12 V off, GND to the GPIO point, in circuit | 4.5 kΩ |
-| 12 V off, module isolated, DIM pad to VIN pad, 20 kΩ range | **7.7 – 7.9 kΩ** |
-| 12 V off, module isolated, DIM pad to VIN pad, 200 kΩ range | **21 kΩ** |
+| 12 V off, isolated, DIM to VIN, 20 kΩ range | 7.7 kΩ, meaningless |
+| 12 V off, isolated, DIM to VIN, 200 kΩ range | 21 kΩ, meaningless |
+| 12 V off, isolated, DIM to VIN, diode mode | **0.841 V one way, open the other** |
 
-The in-circuit reading is the 10 kΩ in parallel with the module's path, which works out at
-8.2 kΩ and agrees with the direct one. The live 8 V does not agree: 7.9 kΩ over a 10 kΩ
-pulldown predicts 12 × 10/(7.9 + 0.22 + 10) = **6.6 V**. Something else on the module holds
-the node higher. A bottom leg of roughly 16 kΩ from DIM to GND would give exactly 8 V and is
-the obvious suspect on a board built for a pot. **Open: meter DIM pad to GND pad on an
-isolated module.** It changes nothing below, only the arithmetic.
+A diode from DIM up to VIN is the ordinary ESD clamp every I/O pin carries. It is on every
+PT4115 ever made, it cannot be removed, and it is not a fault.
 
-**The DIM-to-VIN path may not be a resistor at all.** Measured 2026-09-11 on the isolated
-module, it reads 7.7 kΩ on the 20 kΩ range and 21 kΩ on the 200 kΩ range. A resistor reads
-the same on every range. Two candidates: a semiconductor junction in the path, which draws
-a different apparent resistance at each range's test current, or the 100 µF input capacitor
-still charging through the path on the low-current range, which reads high until it settles.
-**Open, and it decides the rework:** reverse the meter leads and read again. Equal both ways
-means a real resistor and the plan below stands. Unequal means the pull-up is inside the
-PT4115, there is no `792` to desolder, and the MOSFET option two sections down becomes the
-only route. Watching the 200 kΩ reading settle for ten seconds separates the capacitor case
-from the junction case.
+**The mandatory rework is dead. There is nothing to desolder.** Every paragraph below that
+tells you to lift a `792` is wrong and is kept only to show what was ruled out.
 
-Either way the pad sits at twice the ESP32-S3's 3.6 V absolute maximum.
+### So what holds DIM at 8 V?
 
-**This is the mandatory-rework case, and the 220 Ω series resistor is what makes it so.**
-That resistor alone against 7.9 kΩ already puts the pad at 12 × 0.22/8.12 = **0.33 V**,
-over the 0.3 V off threshold, before any pulldown is fitted. With it in the path the channel
-cannot fully extinguish for any `R_down`. Move the pulldown to the DIM pad instead and 200 Ω
-does reach 0.30 V — but then the GPIO driving high through 220 Ω into 200 Ω only lifts the
-pad to **1.7 V**, under the 2.5 V full-current threshold. Off fails one way, full-on fails
-the other. One desolder fixes both.
+Unknown, and it is now the one open question that matters. The ESD diode cannot do it: with
+VIN at 12 V and the pad at 8 V, a diode whose cathode sits on VIN is reverse biased and
+passes nothing. There is no resistive path to VIN at all. So the 8 V is generated inside the
+chip, and only when the chip is powered. 8 V across the 10 kΩ pulldown means something is
+sourcing 800 µA into that node.
 
-Standing current is not the objection. An earlier version of this section claimed a stiff
-pulldown would draw 100 mA off the 12 V rail; it would not, because the pull-up is in series
-with it. 200 Ω under 7.9 kΩ draws 1.5 mA. The rework is mandatory on thresholds, not on
-current.
+Two candidates:
 
-**Lift the 792 on all three modules.** The no-rework alternative below is dead here; it is
-kept for reference in case a future batch of boards measures differently.
+- **An internal pull-up far stiffer than the datasheet admits.** The datasheet claims
+  200 kΩ to an internal 5 V rail, which would give 0.24 V over a 10 kΩ pulldown, not 8 V.
+  These are AliExpress parts and the die may not be what the label says.
+- **A damaged DIM input.** The NE555 dimmer drove roughly 10 V into a pin rated to 6 V for
+  as long as that build ran, which predates the ESP32 entirely. A punched-through input
+  leaking from VIN would look exactly like this. One module of the three is already dead.
 
-**Preferred, and for these boards the only option: lift the module's pull-up.** Desolder
-that 7.9 kΩ on all three boards. Only the chip's internal 200 kΩ-to-5 V remains, the 10 kΩ
-pulldown below holds DIM at 0.24 V, and direct GPIO drive works as the datasheet promises.
-Best margin, and the rest of this document stays true. Confirm it before the ESP goes
-anywhere near the pad: 12 V on, ESP disconnected, DIM to GND must read about 0.24 V.
+**The test that separates them: a module fresh from the bag, never near the 555.** 12 V on,
+a 10 kΩ from DIM to GND, nothing else on the pad, meter DIM to GND. About 0.24 V means the
+surviving modules are damaged, the datasheet was right all the way through, and a GPIO
+drives DIM directly as originally planned. Still 8 V means the boards are built this way and
+the transistor below is the answer. Comparing the diode drop from DIM to VIN across all
+three modules is the same question asked without a power supply: identical readings point at
+the design, an odd one out points at damage.
 
-**No-rework alternative: stiffer pulldown plus a series resistor.**
+**Repeat the reverse-direction reading on the 2 MΩ range first.** Open on the 200 kΩ range
+only proves the path is above 200 kΩ. If a high range shows a real few-hundred-kΩ resistor
+in there, the no-rework divider comes back to life and nothing else is needed.
+
+### Drive DIM through a transistor, whichever way that goes
+
+```
+                    12 V
+                     │
+                 [ 100 kΩ ]
+                     │
+GPIO ──[ 1 kΩ ]──────┼──── gate, 2N7002
+                     │
+                 [ 47 kΩ ]        drain ── DIM pad
+                     │            source ── GND
+                    GND
+```
+
+This works whether the pad sits at 8 V or at 0.24 V, and it is the only option that does.
+The ESP32 pin never touches the DIM node, so whatever the module does with that pad stops
+being the ESP's problem.
+
+The bias divider is what makes it safe. It holds the gate near 3.9 V whenever 12 V is
+present, so a missing, unprogrammed or resetting ESP32 leaves the transistor **on**, DIM
+pulled to ground and the lamp dark. That was the objection to a bare MOSFET and the divider
+answers it. A push-pull GPIO overrides 100 kΩ without effort. Driving the GPIO low turns the
+channel to full brightness and driving it high extinguishes it, which is what
+`CONFIG_LAMP_ACTIVE_LOW` already exists for. 2N7002 on-resistance at 3.3 V is a few ohms
+against the 200 Ω that the 0.3 V off threshold allows, so there is room to spare.
+
+Cost is three transistors and six resistors. Order them now; the answer to the fresh-module
+test does not change whether they are worth having.
+
+### Ruled out, kept for the record
+
+**Lifting the module's pull-up.** There is no pull-up to lift. This was the plan from
+2026-09-10 to 2026-09-11 and it rested on an ohms reading of a diode.
+
+**A stiffer pulldown plus a series resistor.**
 
 ```
 GPIO ──[ 220 Ω ]──┬── DIM pad
@@ -193,25 +231,11 @@ GPIO ──[ 220 Ω ]──┬── DIM pad
                  GND
 ```
 
-Sized for `R_up` = 100 kΩ, `R_down` = 2.2 kΩ: ESP unpowered leaves the pad at 0.26 V, under
-the 0.3 V off threshold, and the GPIO sees 0.26 V. GPIO high gives 3.0 V, over the 2.5 V
-full-current threshold. GPIO low is near zero. It only works when `R_up` is hundreds of
-kilohms, so size it against a measured `R_up`, never an assumed one. At 7.9 kΩ there is no
-`R_down` that satisfies both thresholds.
-
-**A MOSFET pull-down is the wrong answer here.** A 2N7002 with GPIO on the gate and the
-drain on DIM does isolate the ESP completely, and `CONFIG_LAMP_ACTIVE_LOW` already exists
-for the inverted logic — but transistor-off means DIM floats to 8 V, so an unpowered or
-resetting ESP32 gives full brightness on all three channels. A dark lamp is a better
-failure than a blinding one.
-
-**Unless the gate is biased on independently of the ESP32.** A 100 kΩ from the 12 V rail to
-the gate with 47 kΩ below it holds the gate at 3.9 V whenever 12 V is present, so a missing
-or resetting ESP32 leaves the transistor on, DIM pulled down and the lamp dark. A push-pull
-GPIO overrides 100 kΩ without effort: driving low turns the channel to full brightness,
-driving high extinguishes it, which is what `CONFIG_LAMP_ACTIVE_LOW` is for. 2N7002 on-
-resistance at 3.3 V is a few ohms against the 200 Ω the 0.3 V off threshold allows, so it
-has room to spare. This is the fallback if the pull-up turns out to be inside the chip.
+Alive only if the 2 MΩ reading turns up a real resistor of hundreds of kΩ. Sized for
+`R_up` = 100 kΩ, `R_down` = 2.2 kΩ: an unpowered ESP leaves the pad at 0.26 V, under the
+0.3 V off threshold. GPIO high gives 3.0 V, over the 2.5 V full-current threshold. GPIO low
+is near zero. It needs a measured `R_up`, never an assumed one, and against anything under
+about 90 kΩ no `R_down` satisfies both thresholds at once.
 
 **The two GND pads on a module are one net.** The chip has a single GND pin, broken out
 twice for wiring convenience. There is no separate signal ground to isolate, and leaving
@@ -275,7 +299,7 @@ the binding constraint is heat on the stars.
 | Driver | PT4115 constant-current, one per channel | bare emitters need current regulation |
 | Input capacitor | 100 µF + 100 nF at each module's own VIN/GND pads | the factory leaves the footprint empty; without it VIN spikes on every switching edge |
 | Sense resistor | replace the fitted `1R` with 0.30 Ω | the boards ship at 100 mA, the target is 350 mA |
-| DIM drive | ESP32 GPIO through 220 Ω, and lift the module's 7.9 kΩ pull-up | the 8 V pad was confirmed on 2026-09-10; never wire a GPIO to that pad without metering it first |
+| DIM drive | 2N7002 per channel, gate biased on from 12 V, `CONFIG_LAMP_ACTIVE_LOW` | there is no pull-up resistor to lift; the 8 V pad is generated inside the chip and a GPIO must not touch it |
 | DIM default state | 10 kΩ pulldown to GND | floating DIM is full brightness |
 | GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
 | PWM | LEDC, one shared timer, ~500 Hz | dimming depth; 20 kHz would floor at 4% duty |
@@ -295,13 +319,15 @@ the binding constraint is heat on the stars.
   channel, three times over.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
   ruins low-duty response. Check and remove.
-- ~~**What is `R_up` on these modules?**~~ Answered 2026-09-11: **7.9 kΩ**, marked `792`,
-  measured directly on an isolated module from the DIM pad to the VIN pad. Stiff enough that
-  lifting it is mandatory, not optional.
-- **Is `R_up` a real resistor?** It reads 7.7 kΩ on the 20 kΩ range and 21 kΩ on the
-  200 kΩ range, which no resistor does. Reverse the leads and read again. If the two
-  directions disagree, the pull-up is inside the PT4115 and the mandatory rework above has
-  nothing to desolder.
+- ~~**What is `R_up` on these modules?**~~ Answered 2026-09-11: **there isn't one.** The
+  DIM-to-VIN path is a diode inside the chip, 0.841 V forward, open in reverse. The 7.9 kΩ
+  that stood here for a day was a meter dividing that drop by its own test current.
+- **What sources 800 µA into DIM when the module is powered?** Nothing passive can. Meter a
+  module fresh from the bag with a 10 kΩ pulldown and 12 V on: 0.24 V means the two
+  survivors are NE555 damage, 8 V means the boards are built this way.
+- **Is there a high-value pull-up hiding above 200 kΩ?** The reverse-direction reading was
+  taken on the 200 kΩ range, which only proves the path exceeds that. Repeat on 2 MΩ. A real
+  few-hundred-kΩ resistor would bring the simple divider back.
 - **Is there a bottom leg on the module too?** 7.9 kΩ over the 10 kΩ pulldown predicts 6.6 V
   at the GPIO point, but the pad reads 8 V. About 16 kΩ from DIM to GND would explain it.
   Meter DIM pad to GND pad on an isolated module.
