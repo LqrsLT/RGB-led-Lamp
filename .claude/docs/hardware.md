@@ -124,38 +124,52 @@ The listing calls this "12 V PWM Dimming", which is what made the pad look like 
 input. It is not one. It means the pad accepts a PWM waveform, referenced to 12 V. Read
 the pad with a meter, never the product title.
 
-### `R_up` is 4.7 kΩ, measured 2026-09-10
+### `R_up` is 7.9 kΩ, measured 2026-09-11
 
-Two readings on the bench, taken different ways, agree:
+One direct reading replaces every derived one. Module unplugged from its header, 12 V off,
+meter from the DIM pad to the VIN pad: **7.9 kΩ**. Nothing is in parallel with that, so it
+supersedes the in-circuit arithmetic this section used to run. 7.9 kΩ is an E24 value marked
+`792`; an 8.2 kΩ marked `822` reading a little low is the other candidate.
+
+The bench readings, newest last:
 
 | Measurement | Reading |
 |---|---|
 | 12 V on, GND to the GPIO point | 8 V |
 | 12 V off, the 10 kΩ pulldown on its own | 10 kΩ |
-| 12 V off, GND to the GPIO point, in circuit | 3.3 kΩ |
+| 12 V off, GND to the GPIO point, in circuit | 4.5 kΩ |
+| 12 V off, module isolated, DIM pad to VIN pad | **7.9 kΩ** |
 
-The third is the 10 kΩ in parallel with whatever the module presents, so the module's path
-is 1/(1/3.3k − 1/10k) ≈ 4.9 kΩ, less the 220 Ω series resistor, giving `R_up` ≈ **4.7 kΩ**.
-Put that back into the live divider and it predicts 12 × 10/(4.7 + 0.22 + 10) = **8.04 V**,
-which is the first reading. 4.7 kΩ is an E24 value, so the part is marked **472**.
+The in-circuit reading is the 10 kΩ in parallel with the module's path, which works out at
+8.2 kΩ and agrees with the direct one. The live 8 V does not agree: 7.9 kΩ over a 10 kΩ
+pulldown predicts 12 × 10/(7.9 + 0.22 + 10) = **6.6 V**. Something else on the module holds
+the node higher. A bottom leg of roughly 16 kΩ from DIM to GND would give exactly 8 V and is
+the obvious suspect on a board built for a pot. **Open: meter DIM pad to GND pad on an
+isolated module.** It changes nothing below, only the arithmetic.
 
-**This is the mandatory-rework case.** Reaching the 0.3 V off threshold against 4.7 kΩ would
-need a pulldown near 120 Ω, drawing 100 mA off the 12 V rail continuously. And a 4.7 kΩ
-pull-up pushes 2.3 mA through the 220 Ω series resistor, so DIM cannot go below about 0.5 V
-even with the GPIO driving low — the channel would never fully extinguish. Safety and
-function fail together, and both are fixed by the same desolder.
+Either way the pad sits at twice the ESP32-S3's 3.6 V absolute maximum.
 
-**Lift the 472 on all three modules.** The no-rework alternative below is dead here; it is
+**This is the mandatory-rework case, and the 220 Ω series resistor is what makes it so.**
+That resistor alone against 7.9 kΩ already puts the pad at 12 × 0.22/8.12 = **0.33 V**,
+over the 0.3 V off threshold, before any pulldown is fitted. With it in the path the channel
+cannot fully extinguish for any `R_down`. Move the pulldown to the DIM pad instead and 200 Ω
+does reach 0.30 V — but then the GPIO driving high through 220 Ω into 200 Ω only lifts the
+pad to **1.7 V**, under the 2.5 V full-current threshold. Off fails one way, full-on fails
+the other. One desolder fixes both.
+
+Standing current is not the objection. An earlier version of this section claimed a stiff
+pulldown would draw 100 mA off the 12 V rail; it would not, because the pull-up is in series
+with it. 200 Ω under 7.9 kΩ draws 1.5 mA. The rework is mandatory on thresholds, not on
+current.
+
+**Lift the 792 on all three modules.** The no-rework alternative below is dead here; it is
 kept for reference in case a future batch of boards measures differently.
 
-Two ways out. **Measure the module's pull-up first** — 12 V off, module isolated, meter
-from the DIM pad to VIN. Call it `R_up`.
-
 **Preferred, and for these boards the only option: lift the module's pull-up.** Desolder
-that 4.7 kΩ on all three boards. Only
-the chip's internal 200 kΩ-to-5 V remains, the 10 kΩ pulldown below holds DIM at 0.24 V,
-and direct GPIO drive works as the datasheet promises. Best margin, and the rest of this
-document stays true.
+that 7.9 kΩ on all three boards. Only the chip's internal 200 kΩ-to-5 V remains, the 10 kΩ
+pulldown below holds DIM at 0.24 V, and direct GPIO drive works as the datasheet promises.
+Best margin, and the rest of this document stays true. Confirm it before the ESP goes
+anywhere near the pad: 12 V on, ESP disconnected, DIM to GND must read about 0.24 V.
 
 **No-rework alternative: stiffer pulldown plus a series resistor.**
 
@@ -169,8 +183,9 @@ GPIO ──[ 220 Ω ]──┬── DIM pad
 
 Sized for `R_up` = 100 kΩ, `R_down` = 2.2 kΩ: ESP unpowered leaves the pad at 0.26 V, under
 the 0.3 V off threshold, and the GPIO sees 0.26 V. GPIO high gives 3.0 V, over the 2.5 V
-full-current threshold. GPIO low is near zero. Off-state margin is thin, so size it against
-a measured `R_up`, never an assumed one.
+full-current threshold. GPIO low is near zero. It only works when `R_up` is hundreds of
+kilohms, so size it against a measured `R_up`, never an assumed one. At 7.9 kΩ there is no
+`R_down` that satisfies both thresholds.
 
 **A MOSFET pull-down is the wrong answer here.** A 2N7002 with GPIO on the gate and the
 drain on DIM does isolate the ESP completely, and `CONFIG_LAMP_ACTIVE_LOW` already exists
@@ -240,7 +255,7 @@ the binding constraint is heat on the stars.
 | Driver | PT4115 constant-current, one per channel | bare emitters need current regulation |
 | Input capacitor | 100 µF + 100 nF at each module's own VIN/GND pads | the factory leaves the footprint empty; without it VIN spikes on every switching edge |
 | Sense resistor | replace the fitted `1R` with 0.30 Ω | the boards ship at 100 mA, the target is 350 mA |
-| DIM drive | ESP32 GPIO through 220 Ω, and lift the module's pull-up | the 8 V pad was confirmed on 2026-09-10; never wire a GPIO to that pad without metering it first |
+| DIM drive | ESP32 GPIO through 220 Ω, and lift the module's 7.9 kΩ pull-up | the 8 V pad was confirmed on 2026-09-10; never wire a GPIO to that pad without metering it first |
 | DIM default state | 10 kΩ pulldown to GND | floating DIM is full brightness |
 | GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
 | PWM | LEDC, one shared timer, ~500 Hz | dimming depth; 20 kHz would floor at 4% duty |
@@ -260,10 +275,12 @@ the binding constraint is heat on the stars.
   channel, three times over.
 - **Capacitor on the module's DIM pin?** Some boards fit one. It makes PWM sluggish and
   ruins low-duty response. Check and remove.
-- ~~**What is `R_up` on these modules?**~~ Answered 2026-09-10: **4.7 kΩ**, marked `472`,
-  from two agreeing measurements. Stiff enough that lifting it is mandatory, not optional.
-  Still worth one confirming reading from an isolated module, DIM pad to VIN pad, because
-  the in-circuit reading only exposes a DIM-to-VIN part if VIN had a DC path to ground.
+- ~~**What is `R_up` on these modules?**~~ Answered 2026-09-11: **7.9 kΩ**, marked `792`,
+  measured directly on an isolated module from the DIM pad to the VIN pad. Stiff enough that
+  lifting it is mandatory, not optional.
+- **Is there a bottom leg on the module too?** 7.9 kΩ over the 10 kΩ pulldown predicts 6.6 V
+  at the GPIO point, but the pad reads 8 V. About 16 kΩ from DIM to GND would explain it.
+  Meter DIM pad to GND pad on an isolated module.
 - **Red thermal droop.** AlInGaP red fades with heat far more than green or blue. If the
   colour drifts as the lamp warms, that is the cause and the fix is thermal.
 - **Is the bench devkit the final board?** Generic, CH343 bridge, 8 MB PSRAM the lamp will
