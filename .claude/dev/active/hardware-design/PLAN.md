@@ -202,28 +202,50 @@ light. Star never lights: the module is dead. Lit but will not go dark: the DIM 
 damaged, most likely by the NE555, and that module cannot be dimmed at all. Either way, swap
 the module.
 
-### Parts, from the TI-lab shop
+### Parts from school, the TI-lab shop
 
-| Part | Qty | Each | Drawer |
-|---|---|---|---|
-| PC817C optocoupler, DIP-4 | 4 | 0.20 | LA15 |
-| 2N7000 N-channel MOSFET, TO-92 | 4 | 0.10 | LA13 |
-| 1 kΩ resistor | 4 | 0.01 | LA13 |
-| 10 kΩ resistor | 4 | 0.01 | LA13 |
-| 470 µF 25 V electrolytic | 4 | 0.20 | LA17 |
-| 100 nF MLCC | 4 | 0.20 | LA17 |
-| Perfboard 50 × 70 mm | 1 | 1.00 | LA19 |
-| ESP32-S3 Dual Type-C | 1 | 8.00 | LA1 |
+Three channels plus one spare.
 
-The 470 µF is the module input capacitor. The shop's 1000 µF is rated 16 V, too close to a
-12 V rail that spikes. BS170 works in place of the 2N7000 but its pinout is reversed, so
-check before soldering. The ESP32-S3 Dual Type-C replaces the dead devkit, assuming it
-carries a CH343 or CH340 on one port, as the old one did. The Supermini is native USB only
-and needs `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`. A new board has no Matter fabric, so
-the lamp gets commissioned into Google Home again.
+| Part | Qty | Each | Drawer | For |
+|---|---|---|---|---|
+| PC817C optocoupler, DIP-4 | 4 | 0.20 | LA15 | the light gap |
+| 2N7000 N-channel MOSFET, TO-92 | 4 | 0.10 | LA13 | holds DIM low |
+| 1 kΩ resistor | 4 | 0.01 | LA13 | opto LED current |
+| 10 kΩ resistor | 4 | 0.01 | LA13 | gate pull-up to 12 V |
+| 100 Ω resistor | 1 | 0.01 | LA13 | test 0 |
+| 470 µF 25 V electrolytic | 4 | 0.20 | LA17 | one per module input, one bulk at the PSU |
+| 100 nF MLCC | 4 | 0.20 | LA17 | beside each 470 µF |
+| Perfboard 90 × 70 mm | 1 | 1.00 | LA19 | room to keep the two sides apart |
+| KF301-2P screw terminal | 4 | 0.10 | LA17 | 12 V in, star leads |
+| Breadboard 400 holes | 1 | 2.00 | LA7 | the first channel, skip if owned |
+| Light heatsink aluminium | 3 | 1.00 | LA19 | one per star, check it fits a 20 mm star |
+| ESP32-S3 Dual Type-C | 1 | 8.00 | LA1 | replaces the dead devkit |
+| DC power plug connector | 1 | 1.00 | LA4 | only if the brick ends in a barrel plug |
 
-**Not in the shop: PT4115 modules.** One is dead and AliExpress is the source. If the
-replacements are not ordered yet, they are the long lead item for the deadline.
+About €17. The 470 µF is the module input capacitor. The shop's 1000 µF is rated 16 V, too
+close to a 12 V rail that spikes. BS170 works in place of the 2N7000 but its pinout is
+reversed, so check before soldering. The ESP32-S3 Dual Type-C should carry a CH343 or
+CH340 beside one of its ports, as the old one did. The Supermini is native USB only and
+needs `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`. A new board has no Matter fabric, so the lamp
+gets commissioned into Google Home again.
+
+### Parts from AliExpress
+
+Shipping is the slow part of the deadline. Order these first.
+
+| Part | Qty | Why |
+|---|---|---|
+| PT4115 module, item `1005009911708005` | 5 | one is dead, the two survivors may have a damaged DIM input |
+| Inline 5 × 20 mm fuse holder plus 1 A fast fuses | 1 + 5 | the shop has fuses but only 2 A, which is the brick's own rating |
+| `R330` sense resistor, the size of the board's `1R` | 5 | optional, 100 mA to 300 mA |
+| 3 W star LED, one each of red, green, blue | 2 sets | spares, the three Cree stars were in the circuit that killed two parts |
+
+Without the `R330` the lamp runs at the boards' shipped 100 mA, which is dim. Measure the
+footprint of the fitted `1R` before ordering, 1206 is common. Order the spare stars even if
+the Cree ones pass test 0. Waiting for a replacement would cost more than the stars.
+
+Not needed any more: the LDRs, the NE555, the 2N7002 and BSS138, the 220 Ω series
+resistors, the 10 kΩ pulldowns and the MP1584 buck. The ESP32 runs off a USB charger.
 
 ### Three weeks
 
