@@ -130,6 +130,112 @@ output to the 5 V pin stops USB back-feeding the buck. Trim the buck so that aft
 ~0.4 V drop the board sees **5.1–5.2 V**, slightly above USB's ~4.9 V, so the 12 V rail
 wins whenever it is present and USB takes over when it is not.
 
+## Optocoupler drive, proposed 2026-11-06
+
+Target: a working lamp by **2026-11-27**. Both failures so far came from an ESP32 pin wired
+to a DIM pad nobody understood. This takes the wire away. The ESP32 lights a small LED, a
+phototransistor on the 12 V side sees it, and nothing conducts across the gap. It replaces
+the 2N7002 gate-bias drive and the 10 kΩ pulldown, provided test 0 below passes.
+
+```
+ ESP32 side, own USB supply      ┊   12 V side, the PSU
+                                 ┊
+                                 ┊               12 V
+                                 ┊                │
+                                 ┊            [ 10 kΩ ]
+                 PC817C          ┊                │
+ GPIO ─[ 1 kΩ ]─ 1 anode         ┊ collector 4 ──┴── 2N7000 gate
+ ESP GND ─────── 2 cathode       ┊ emitter   3 ───── 12 V GND
+                                 ┊
+                                 ┊   2N7000 drain  ── DIM pad
+                                 ┊   2N7000 source ── 12 V GND
+```
+
+One per channel. The two grounds are never joined.
+
+| ESP32 pin | Opto | Gate | 2N7000 | DIM | Star |
+|---|---|---|---|---|---|
+| high | lit, conducting | ~0.2 V | off | released, the module pulls it up | **on** |
+| low | dark | 12 V | on | ~0 V | off |
+| ESP32 unplugged, resetting or dead | dark | 12 V | on | ~0 V | **off** |
+
+- **Fail-safe dark.** No ESP32 means no light in the opto, so the MOSFET holds DIM low. An
+  opto straight onto DIM, without the MOSFET, would do the opposite: full brightness every
+  time the ESP32 resets.
+- **Active high, so the firmware does not change.** `CONFIG_LAMP_ACTIVE_LOW` stays off.
+- **It does not care what the DIM pad does.** 8 V, 0.24 V, a damaged input, whatever
+  sources the 800 µA. A MOSFET pulling to ground handles all of them, and the opto's
+  collector is rated 35 V.
+- **Drive.** 1 kΩ gives ~2 mA through the opto's LED. PC817C has a CTR of 200–400%, so the
+  collector can sink ~4 mA against the 1.2 mA the 10 kΩ asks for. The 2N7000 gate is rated
+  ±20 V, so 12 V straight onto it is fine.
+- **Speed.** The PC817 takes tens of µs to switch off with a 10 kΩ load. At 500 Hz that
+  stretches every on pulse a little, so the dimmest step is a couple of percent rather than
+  the PT4115's 0.02%. Fine for a lamp. If the bottom of the fade is too coarse, drop
+  `LAMP_PWM_FREQ_HZ` to 200. The 6N137 is the fast part, but it needs a 5 V rail on the
+  12 V side.
+- **Worst case is the same circuit.** If PWM misbehaves, the firmware drives each channel at
+  0 or 100 and the lamp is on/off per colour. Nothing to rebuild.
+
+**Not an LDR.** An LED onto an LDR was the first idea, and it is the right idea in the wrong
+part. LDRs take tens of ms to respond, so they cannot pass a 500 Hz PWM, only its average.
+That needs a 555 or comparator per channel to turn the resistance back into PWM, and LDRs
+differ part to part and drift with heat, so every channel needs calibrating. The PT4115
+already turns PWM into brightness. An optocoupler is an LED shining on a sensor, sealed
+light-tight, fast enough to pass the PWM straight through.
+
+**Power.** A true air gap means the ESP32 runs off its own USB charger and the lamp has two
+plugs. A 12 V → 5 V buck would join the grounds again. The GPIO would still never touch DIM,
+so the failure that killed the last board stays impossible, but the isolation would be gone.
+Stay on USB until the lamp works, decide after.
+
+### Test 0, before soldering anything
+
+Needs no ESP32. Do it on each surviving module.
+
+1. 100 µF across the module's own VIN and GND pads, a star on the output, 12 V on, DIM
+   untouched. The star must light, at ~100 mA as shipped.
+2. Touch a wire from DIM to GND through 100 Ω. The star must go dark.
+
+Both pass: this circuit will work, because the opto and 2N7000 are that wire, switched by
+light. Star never lights: the module is dead. Lit but will not go dark: the DIM input is
+damaged, most likely by the NE555, and that module cannot be dimmed at all. Either way, swap
+the module.
+
+### Parts, from the TI-lab shop
+
+| Part | Qty | Each | Drawer |
+|---|---|---|---|
+| PC817C optocoupler, DIP-4 | 4 | 0.20 | LA15 |
+| 2N7000 N-channel MOSFET, TO-92 | 4 | 0.10 | LA13 |
+| 1 kΩ resistor | 4 | 0.01 | LA13 |
+| 10 kΩ resistor | 4 | 0.01 | LA13 |
+| 470 µF 25 V electrolytic | 4 | 0.20 | LA17 |
+| 100 nF MLCC | 4 | 0.20 | LA17 |
+| Perfboard 50 × 70 mm | 1 | 1.00 | LA19 |
+| ESP32-S3 Dual Type-C | 1 | 8.00 | LA1 |
+
+The 470 µF is the module input capacitor. The shop's 1000 µF is rated 16 V, too close to a
+12 V rail that spikes. BS170 works in place of the 2N7000 but its pinout is reversed, so
+check before soldering. The ESP32-S3 Dual Type-C replaces the dead devkit, assuming it
+carries a CH343 or CH340 on one port, as the old one did. The Supermini is native USB only
+and needs `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`. A new board has no Matter fabric, so
+the lamp gets commissioned into Google Home again.
+
+**Not in the shop: PT4115 modules.** One is dead and AliExpress is the source. If the
+replacements are not ordered yet, they are the long lead item for the deadline.
+
+### Three weeks
+
+- [ ] **By 2026-11-13.** Test 0 on both surviving modules. Buy the shop parts. Order PT4115
+      modules if needed. One channel on a breadboard: `lamp a 100`, `lamp a 0`, then levels
+      5 to 100. Unplug the ESP32 with 12 V on and confirm the star goes dark.
+- [ ] **By 2026-11-20.** Three channels on perfboard, ESP32 side and 12 V side at opposite
+      ends. Work out the colour map with `lamp a|b|c 100`. Find the dimmest step that still
+      lights. Ten minutes at full duty, feel the stars.
+- [ ] **By 2026-11-27.** Printed enclosure and star mounts, with a wall between the ESP32
+      half and the 12 V half. Commission into Google Home again.
+
 ## Shopping list
 
 Written 2026-09-03, after the first build destroyed the devkit and one driver module.
