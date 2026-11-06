@@ -244,8 +244,19 @@ Without the `R330` the lamp runs at the boards' shipped 100 mA, which is dim. Me
 footprint of the fitted `1R` before ordering, 1206 is common. Order the spare stars even if
 the Cree ones pass test 0. Waiting for a replacement would cost more than the stars.
 
-Not needed any more: the LDRs, the NE555, the 2N7002 and BSS138, the 220 Ω series
-resistors, the 10 kΩ pulldowns and the MP1584 buck. The ESP32 runs off a USB charger.
+**Use what is already owned before buying.** These lists assume nothing is in the box.
+
+| Already owned | In this design |
+|---|---|
+| 2 surviving PT4115 modules | use them if test 0 passes, so only one new one is strictly needed |
+| 3 Cree stars | use them if they light in test 0, the spares are insurance |
+| 2N7002 or BSS138 | same job as the 2N7000, SOT-23, pins are gate, source, drain |
+| 10 kΩ | the gate pull-up |
+| 220 Ω | in place of the 1 kΩ, ~9 mA through the opto LED, fine for a GPIO |
+| 100 µF 25 V | in place of the 470 µF |
+| MP1584 buck | later, if one plug matters more than the isolation |
+
+The only part new to this design is the PC817C. The LDRs and the NE555 stay out.
 
 ### Three weeks
 
