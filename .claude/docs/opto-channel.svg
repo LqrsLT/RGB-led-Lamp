@@ -1,0 +1,257 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 930" width="1420" height="930">
+<!--
+  RGB LED Lamp - one channel, optocoupler drive, 2026-11-11
+  =========================================================
+  Draws the design in .claude/dev/active/hardware-design/PLAN.md,
+  "Optocoupler drive, proposed 2026-11-06". Build three of these.
+
+  HOW TO EDIT THIS FILE BY HAND
+
+  Layout grid, all in user units (= px):
+      isolation line ... x = 560, through the middle of the PC817
+      +12 V rail ....... y = 170, 12 V side only
+      GND rail ......... y = 700, 12 V side only
+      opto pin rows .... y = 560 (pins 1 and 4), y = 640 (pins 2 and 3)
+
+  Resistors are IEC rectangles, 18 x 46. Wires are <line>. A filled
+  circle is a junction; wires that cross without one are NOT connected.
+  Nothing may be drawn across x = 560 except the light arrows.
+-->
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+  </marker>
+  <marker id="lite" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M0,0 L10,5 L0,10 z" fill="#d68910"/>
+  </marker>
+</defs>
+<style>
+  .wire   { stroke:#333; stroke-width:2.4; fill:none; stroke-linecap:square; }
+  .pwr    { stroke:#c0392b; stroke-width:3;   fill:none; stroke-linecap:square; }
+  .gnd    { stroke:#111;    stroke-width:3;   fill:none; stroke-linecap:square; }
+  .sig    { stroke:#2471a3; stroke-width:2.4; fill:none; stroke-linecap:square; }
+  .light  { stroke:#d68910; stroke-width:2.2; fill:none; }
+  .iso    { stroke:#8e44ad; stroke-width:2;   fill:none; stroke-dasharray:10 7; }
+  .box    { fill:#fff; stroke:#333; stroke-width:2.2; }
+  .part   { fill:#fff; stroke:#333; stroke-width:2; }
+  .dot    { fill:#333; }
+  .t      { font-family:'DejaVu Sans',Arial,sans-serif; fill:#1a1a1a; }
+  .title  { font-size:26px; font-weight:700; }
+  .sub    { font-size:14px; fill:#555; }
+  .head   { font-size:15px; font-weight:700; }
+  .lbl    { font-size:13px; }
+  .pin    { font-size:11.5px; fill:#444; }
+  .note   { font-size:12px; fill:#444; }
+  .warn   { font-size:12px; fill:#b03a2e; font-weight:600; }
+  .side   { font-size:13px; font-weight:700; fill:#8e44ad; }
+  .on     { font-size:13px; font-weight:700; fill:#1e8449; }
+  .panel  { fill:#fafafa; stroke:#bbb; stroke-width:1.5; }
+  .rule   { stroke:#ccc; stroke-width:1; }
+</style>
+
+<rect x="0" y="0" width="1420" height="930" fill="#ffffff"/>
+
+<text class="t title" x="40" y="48">RGB LED Lamp — one channel, optocoupler drive</text>
+<text class="t sub"   x="40" y="72">One of three identical channels. The ESP32 lights a small LED, a phototransistor on the 12 V side sees it. Plan of 2026-11-06.</text>
+
+<!-- ============ WHAT EACH STATE DOES ============ -->
+<rect class="panel" x="40" y="105" width="500" height="240" rx="6"/>
+<text class="t head" x="60" y="135">What each state does</text>
+
+<text class="t pin" x="60"  y="165">ESP32 pin</text>
+<text class="t pin" x="200" y="165">Opto</text>
+<text class="t pin" x="265" y="165">Gate</text>
+<text class="t pin" x="335" y="165">2N7000</text>
+<text class="t pin" x="405" y="165">DIM</text>
+<text class="t pin" x="488" y="165">Star</text>
+<line class="rule" x1="60" y1="174" x2="520" y2="174"/>
+
+<text class="t lbl" x="60"  y="198">high</text>
+<text class="t lbl" x="200" y="198">lit</text>
+<text class="t lbl" x="265" y="198">~0.2 V</text>
+<text class="t lbl" x="335" y="198">off</text>
+<text class="t lbl" x="405" y="198">released</text>
+<text class="t on"  x="488" y="198">ON</text>
+
+<text class="t lbl" x="60"  y="225">low</text>
+<text class="t lbl" x="200" y="225">dark</text>
+<text class="t lbl" x="265" y="225">12 V</text>
+<text class="t lbl" x="335" y="225">on</text>
+<text class="t lbl" x="405" y="225">~0 V</text>
+<text class="t lbl" x="488" y="225">off</text>
+
+<text class="t lbl" x="60"  y="252">unplugged, reset</text>
+<text class="t lbl" x="200" y="252">dark</text>
+<text class="t lbl" x="265" y="252">12 V</text>
+<text class="t lbl" x="335" y="252">on</text>
+<text class="t lbl" x="405" y="252">~0 V</text>
+<text class="t lbl" x="488" y="252">off</text>
+<line class="rule" x1="60" y1="266" x2="520" y2="266"/>
+
+<text class="t note" x="60" y="290">Fail-safe dark. No ESP32 means no light in the opto, so the</text>
+<text class="t note" x="60" y="307">MOSFET holds DIM low and the star stays off.</text>
+<text class="t note" x="60" y="330">Active high, so LAMP_ACTIVE_LOW stays off.</text>
+
+<!-- ============ ISOLATION LINE ============ -->
+<line class="iso" x1="560" y1="105" x2="560" y2="722"/>
+<text class="t side" x="546" y="462" text-anchor="end">ESP32 side, own USB supply</text>
+<text class="t side" x="574" y="462">12 V side, the brick</text>
+<text class="t side" x="560" y="742" text-anchor="middle">only light crosses this line</text>
+
+<!-- ============ ESP32 ============ -->
+<rect class="box" x="60" y="500" width="200" height="180" rx="4"/>
+<text class="t head" x="160" y="578" text-anchor="middle">ESP32-S3</text>
+<text class="t lbl"  x="160" y="599" text-anchor="middle">devkit</text>
+<text class="t pin"  x="160" y="620" text-anchor="middle">powered from USB</text>
+
+<text class="t pin" x="268" y="552">GPIO 12</text>
+<line class="sig" x1="260" y1="560" x2="345" y2="560"/>
+<rect class="part" x="345" y="551" width="46" height="18" rx="2"/>
+<line class="sig" x1="391" y1="560" x2="470" y2="560"/>
+<text class="t pin" x="368" y="542" text-anchor="middle">1 kΩ</text>
+
+<text class="t pin" x="268" y="632">GND</text>
+<line class="wire" x1="260" y1="640" x2="470" y2="640"/>
+<text class="t pin" x="365" y="660" text-anchor="middle">stays separate from 12 V GND</text>
+
+<!-- ============ PC817C ============ -->
+<text class="t head" x="574" y="492">PC817C</text>
+<rect class="box" x="470" y="500" width="180" height="180" rx="4"/>
+<line class="iso" x1="560" y1="500" x2="560" y2="680"/>
+
+<text class="t pin" x="477" y="552">1</text>
+<text class="t pin" x="477" y="658">2</text>
+<text class="t pin" x="636" y="552">4</text>
+<text class="t pin" x="636" y="658">3</text>
+
+<!-- the LED, anode on pin 1 -->
+<line class="sig" x1="470" y1="560" x2="515" y2="560"/>
+<line class="sig" x1="515" y1="560" x2="515" y2="585"/>
+<path class="part" d="M500,585 L530,585 L515,611 z"/>
+<line class="wire" x1="500" y1="612" x2="530" y2="612"/>
+<line class="wire" x1="515" y1="612" x2="515" y2="640"/>
+<line class="wire" x1="515" y1="640" x2="470" y2="640"/>
+
+<!-- the light -->
+<line class="light" x1="537" y1="592" x2="580" y2="592" marker-end="url(#lite)"/>
+<line class="light" x1="537" y1="606" x2="580" y2="606" marker-end="url(#lite)"/>
+
+<!-- the phototransistor, collector on pin 4, emitter on pin 3 -->
+<line class="wire" x1="592" y1="580" x2="592" y2="620" stroke-width="4"/>
+<line class="wire" x1="592" y1="590" x2="617" y2="572"/>
+<line class="wire" x1="617" y1="572" x2="617" y2="560"/>
+<line class="wire" x1="617" y1="560" x2="650" y2="560"/>
+<line class="wire" x1="592" y1="610" x2="617" y2="628" marker-end="url(#arr)"/>
+<line class="wire" x1="617" y1="628" x2="617" y2="640"/>
+<line class="wire" x1="617" y1="640" x2="650" y2="640"/>
+
+<!-- ============ RAILS, 12 V SIDE ============ -->
+<line class="pwr" x1="740" y1="170" x2="1200" y2="170"/>
+<text class="t lbl" x="790" y="160" fill="#c0392b">+12 V</text>
+<line class="gnd" x1="680" y1="700" x2="1320" y2="700"/>
+<text class="t lbl" x="790" y="722">GND, 12 V side</text>
+
+<!-- ============ PSU + FUSE ============ -->
+<rect class="box" x="1260" y="105" width="120" height="130" rx="4"/>
+<text class="t head" x="1320" y="158" text-anchor="middle">12 V</text>
+<text class="t head" x="1320" y="179" text-anchor="middle">2 A</text>
+<text class="t pin"  x="1320" y="202" text-anchor="middle">brick</text>
+<rect class="part" x="1200" y="157" width="60" height="26" rx="2"/>
+<line class="wire" x1="1200" y1="170" x2="1260" y2="170"/>
+<text class="t pin" x="1230" y="148" text-anchor="middle">1 A fuse</text>
+<line class="gnd" x1="1320" y1="235" x2="1320" y2="700"/>
+
+<!-- ============ GATE NODE AND PULL-UP ============ -->
+<line class="wire" x1="650" y1="560" x2="900" y2="560"/>
+<circle class="dot" cx="760" cy="560" r="4.5"/>
+<circle class="dot" cx="760" cy="170" r="4.5"/>
+<line class="wire" x1="760" y1="170" x2="760" y2="300"/>
+<rect class="part" x="751" y="300" width="18" height="46" rx="2"/>
+<line class="wire" x1="760" y1="346" x2="760" y2="560"/>
+<text class="t pin" x="776" y="320">10 kΩ</text>
+<text class="t pin" x="776" y="336">pull-up</text>
+
+<!-- opto emitter to ground -->
+<line class="gnd" x1="650" y1="640" x2="700" y2="640"/>
+<line class="gnd" x1="700" y1="640" x2="700" y2="700"/>
+<circle class="dot" cx="700" cy="700" r="4.5"/>
+
+<!-- ============ 2N7000 ============ -->
+<circle class="part" cx="916" cy="560" r="34"/>
+<line class="wire" x1="900" y1="541" x2="900" y2="579" stroke-width="3"/>
+<line class="wire" x1="908" y1="535" x2="908" y2="549" stroke-width="3"/>
+<line class="wire" x1="908" y1="553" x2="908" y2="567" stroke-width="3"/>
+<line class="wire" x1="908" y1="571" x2="908" y2="585" stroke-width="3"/>
+<line class="wire" x1="908" y1="542" x2="930" y2="542"/>
+<line class="wire" x1="930" y1="560" x2="911" y2="560" marker-end="url(#arr)"/>
+<line class="wire" x1="930" y1="560" x2="930" y2="578"/>
+<line class="wire" x1="908" y1="578" x2="930" y2="578"/>
+<text class="t pin" x="874" y="552" text-anchor="end">G</text>
+<text class="t pin" x="938" y="518">D</text>
+<text class="t pin" x="938" y="614">S</text>
+<text class="t head" x="870" y="612" text-anchor="end">2N7000</text>
+
+<!-- drain up to DIM, source down to ground -->
+<line class="sig" x1="930" y1="390" x2="930" y2="542"/>
+<line class="gnd" x1="930" y1="578" x2="930" y2="700"/>
+<circle class="dot" cx="930" cy="700" r="4.5"/>
+
+<!-- ============ PT4115 MODULE ============ -->
+<rect class="box" x="880" y="250" width="210" height="140" rx="4"/>
+<text class="t head" x="985" y="302" text-anchor="middle">PT4115 module</text>
+<text class="t pin"  x="985" y="324" text-anchor="middle">ships as 1R = 100 mA</text>
+<text class="t pin"  x="985" y="341" text-anchor="middle">R330 gives 300 mA</text>
+
+<line class="pwr" x1="910" y1="250" x2="910" y2="170"/>
+<circle class="dot" cx="910" cy="170" r="4.5"/>
+<text class="t pin" x="918" y="244">VIN</text>
+
+<text class="t pin" x="938" y="406">DIM</text>
+
+<line class="wire" x1="975" y1="390" x2="975" y2="455"/>
+<line class="wire" x1="1025" y1="390" x2="1025" y2="455"/>
+<text class="t pin" x="981" y="406">LED+</text>
+<text class="t pin" x="1031" y="406">LED−</text>
+<rect class="part" x="950" y="455" width="100" height="65" rx="6"/>
+<text class="t lbl" x="1000" y="482" text-anchor="middle">Cree star</text>
+<text class="t pin" x="1000" y="502" text-anchor="middle">on a heatsink</text>
+
+<line class="gnd" x1="1070" y1="390" x2="1070" y2="700"/>
+<circle class="dot" cx="1070" cy="700" r="4.5"/>
+<text class="t pin" x="1078" y="406">GND</text>
+
+<!-- input capacitors, soldered at the module, not at the brick -->
+<line class="wire" x1="910" y1="210" x2="1190" y2="210"/>
+<circle class="dot" cx="910" cy="210" r="4.5"/>
+<circle class="dot" cx="1140" cy="210" r="4.5"/>
+<line class="wire" x1="1140" y1="210" x2="1140" y2="294"/>
+<line class="wire" x1="1125" y1="294" x2="1155" y2="294"/>
+<line class="wire" x1="1125" y1="306" x2="1155" y2="306"/>
+<line class="wire" x1="1140" y1="306" x2="1140" y2="700"/>
+<circle class="dot" cx="1140" cy="700" r="4.5"/>
+<text class="t pin" x="1112" y="290">+</text>
+<line class="wire" x1="1190" y1="210" x2="1190" y2="294"/>
+<line class="wire" x1="1175" y1="294" x2="1205" y2="294"/>
+<line class="wire" x1="1175" y1="306" x2="1205" y2="306"/>
+<line class="wire" x1="1190" y1="306" x2="1190" y2="700"/>
+<circle class="dot" cx="1190" cy="700" r="4.5"/>
+<text class="t pin" x="1214" y="290">470 µF 25 V</text>
+<text class="t pin" x="1214" y="306">and 100 nF</text>
+<text class="t warn" x="1214" y="326">on the module's</text>
+<text class="t warn" x="1214" y="342">own pads</text>
+
+<!-- ============ NOTES ============ -->
+<rect class="panel" x="40" y="770" width="1340" height="135" rx="6"/>
+
+<text class="t head" x="60" y="798">Before soldering</text>
+<text class="t note" x="60" y="822">Test 0, no ESP32: module, star and 12 V with DIM untouched, the star must light.</text>
+<text class="t note" x="60" y="841">Then DIM to GND through 100 Ω, the star must go dark.</text>
+<text class="t note" x="60" y="860">Fit the 470 µF and 100 nF before first power. The stripe on the electrolytic is minus.</text>
+<text class="t warn" x="60" y="883">Never plug or unplug the star with 12 V live.</text>
+
+<text class="t head" x="740" y="798">Pinouts</text>
+<text class="t note" x="740" y="822">PC817C: the dot marks pin 1. Pins 1 and 2 are the LED, 3 and 4 the transistor.</text>
+<text class="t note" x="740" y="841">2N7000, flat face toward you, legs down: source, gate, drain.</text>
+<text class="t note" x="740" y="860">BS170 is mirrored: drain, gate, source.</text>
+<text class="t note" x="740" y="883">Channel a is GPIO 12, b is GPIO 13, c is GPIO 14. All three are wired the same.</text>
+</svg>
