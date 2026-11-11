@@ -237,8 +237,10 @@
 <circle class="dot" cx="1190" cy="700" r="4.5"/>
 <text class="t pin" x="1214" y="290">470 µF 25 V</text>
 <text class="t pin" x="1214" y="306">and 100 nF</text>
-<text class="t warn" x="1214" y="326">on the module's</text>
-<text class="t warn" x="1214" y="342">own pads</text>
+<text class="t warn" x="1214" y="326">not fitted.</text>
+<text class="t warn" x="1214" y="342">Solder them at</text>
+<text class="t warn" x="1214" y="358">the module's</text>
+<text class="t warn" x="1214" y="374">VIN and GND.</text>
 
 <!-- ============ NOTES ============ -->
 <rect class="panel" x="40" y="770" width="1340" height="135" rx="6"/>
