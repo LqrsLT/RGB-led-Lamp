@@ -202,6 +202,11 @@ light. Star never lights: the module is dead. Lit but will not go dark: the DIM 
 damaged, most likely by the NE555, and that module cannot be dimmed at all. Either way, swap
 the module.
 
+**Result 2026-11-12, channel a on GPIO 12.** The opto drive works. With the lamp off,
+the 2N7000 gate measured 12 V, drain 0 V, the DIM pad 0 V and module GND 0 V against the 12 V
+rail, yet the star stayed lit: that module fails "will not go dark" and is set aside. A
+different module in the same spot, wiring unchanged, switches dark and lit from the console.
+
 ### Parts from school, the TI-lab shop
 
 Three channels plus one spare.

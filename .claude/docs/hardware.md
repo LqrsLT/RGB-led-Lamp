@@ -14,7 +14,7 @@ as provisional until the bench test says otherwise.
 |---|---|
 | MCU | ESP32-S3 devkit, rev v0.2, 16 MB flash, 8 MB octal PSRAM, CH343 bridge, `/dev/ttyACM0` — **the bench board is dead as of 2026-09-03, a replacement is needed** |
 | PSU | 12 V, 2 A (24 W) |
-| Drivers | 3 × PT4115 modules, one per colour — **one dead as of 2026-09-03, two left** |
+| Drivers | 3 × PT4115 modules, one per colour — **one dead as of 2026-09-03, a second ignores DIM (stays lit at 0 V) as of 2026-11-12** |
 | Driver source | AliExpress "PT4115 LED Driver Module 12V PWM Dimming Constant Current", item `1005009911708005` |
 | LEDs | Cree star-mounted emitters, XP-E2 class assumed — exact part not yet identified |
 
