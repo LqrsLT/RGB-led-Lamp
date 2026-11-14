@@ -13,6 +13,7 @@
 #include <nvs_flash.h>
 
 #include <array>
+#include <driver/gpio.h>
 
 static const char* TAG = "lamp";
 
@@ -48,6 +49,44 @@ namespace
         CONFIG_LAMP_GPIO_CH_C,
     };
 
+    // GPIOs held low as the opto LEDs' ground return, -1 where a real GND pin is used
+    constexpr std::array<int, LED_DRIVER::CHANNEL_COUNT> RETURN_GPIOS = {
+        CONFIG_LAMP_GPIO_RET_A,
+        CONFIG_LAMP_GPIO_RET_B,
+        CONFIG_LAMP_GPIO_RET_C,
+    };
+    constexpr int NO_PIN = -1;
+
+    // A return pin that fails only leaves its channel dark, so warn and carry on.
+    void drive_return_pins_low()
+    {
+        for (const int pin : RETURN_GPIOS)
+        {
+            if (pin == NO_PIN)
+            {
+                continue;
+            }
+            const gpio_config_t io = {
+                .pin_bit_mask = 1ULL << pin,
+                .mode         = GPIO_MODE_OUTPUT,
+                .pull_up_en   = GPIO_PULLUP_DISABLE,
+                .pull_down_en = GPIO_PULLDOWN_DISABLE,
+                .intr_type    = GPIO_INTR_DISABLE,
+            };
+            // level first, so the pin never shows a high blip when it becomes an output
+            esp_err_t err = gpio_set_level(static_cast<gpio_num_t>(pin), 0);
+            if (err == ESP_OK)
+            {
+                err = gpio_config(&io);
+            }
+            if (err != ESP_OK)
+            {
+                ESP_LOGW(
+                    TAG, "return pin %d: %s, that channel stays dark", pin, esp_err_to_name(err));
+            }
+        }
+    }
+
     void log_boot_banner()
     {
         esp_chip_info_t chip = {};
@@ -72,6 +111,7 @@ namespace
                  CHANNEL_GPIOS[2],
                  CONFIG_LAMP_PWM_FREQ_HZ,
                  ACTIVE_LOW ? "active low" : "active high");
+        ESP_LOGI(TAG, "returns: a=%d b=%d c=%d", RETURN_GPIOS[0], RETURN_GPIOS[1], RETURN_GPIOS[2]);
         ESP_LOGI(TAG, "control: %s", WITH_MATTER ? "matter and console" : "console only");
     }
 
@@ -104,6 +144,8 @@ extern "C" void app_main(void)
         ESP_LOGE(TAG, "nvs init: %s", esp_err_to_name(err));
         ESP_LOGE(TAG, "commissioning and lamp state will not survive a reboot");
     }
+
+    drive_return_pins_low();
 
     const LED_DRIVER::Config cfg = {
         .gpio            = CHANNEL_GPIOS,

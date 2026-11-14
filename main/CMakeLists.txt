@@ -1,5 +1,5 @@
 set(srcs "main.cpp" "lamp_state.cpp" "lamp_console.cpp")
-set(reqs led_driver nvs_flash spi_flash console)
+set(reqs led_driver nvs_flash spi_flash console esp_driver_gpio)
 
 # Matter joins the build only when ESP_MATTER_PATH is exported. Without it the
 # lamp is the same firmware minus the Matter endpoint, driven from the console.
