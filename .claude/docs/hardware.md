@@ -32,7 +32,7 @@ as provisional until the bench test says otherwise.
                     │                  │              │              │            │
                     └──── GND ─────────┴──────────────┴──────────────┴──── ESP32-S3 devkit
                          (star point)  │              │              │
-                                   GPIO 12        GPIO 13        GPIO 14
+                                   GPIO 11        GPIO 46        GPIO 18
                                    220Ω series   220Ω series   220Ω series
                                     + 10k↓         + 10k↓         + 10k↓
 ```
@@ -348,14 +348,16 @@ Do not assign a channel to these:
 | 33-37 | octal PSRAM — the bench board has 8 MB of it, so these are taken |
 | 43, 44 | UART0, the serial console (and the CH343 bridge) |
 
-GPIO 12, 13 and 14 are the Kconfig defaults, one per output. They are plain pins with
-nothing else attached, unlike the old 40, 41, 42 defaults, which were the JTAG pins. Still
-worth a look at the silkscreen before soldering.
+GPIO 11, 46 and 18 are the Kconfig defaults, one per output, since 2026-11-14. Each opto
+LED returns to the pin beside its signal, GPIO 10, 3 and 17, which the firmware holds low,
+so a channel is two adjacent header pins. 46 and 3 are strapping pins, harmless here: they
+float at reset and the opto never pulls them high. Before that the outputs were 12, 13 and
+14, and before that 40, 41 and 42, the JTAG pins.
 
 ## The firmware does not know which star is which
 
 The outputs are called **a, b and c**, not red, green and blue. Channel a is whatever is
-on GPIO 12, and nothing in the firmware assumes what colour that is.
+on GPIO 11, and nothing in the firmware assumes what colour that is.
 
 This exists because the previous build produced green when the console was asked for red,
 and the fix at the time was to swap the Kconfig pin numbers. That is the wrong lever: it

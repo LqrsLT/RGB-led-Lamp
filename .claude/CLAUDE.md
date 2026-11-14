@@ -19,7 +19,7 @@ assumes a pinout, a strip, or a current.
   CH343 bridge. Built for a 4 MB layout so it runs on any module. Console is UART0.
 - **Output:** 3 × LEDC PWM channels, one shared timer, into the DIM pin of a **PT4115**
   constant-current driver each, feeding Cree star LEDs. The channels are **a, b and c**,
-  on GPIO 12, 13 and 14: which star is which colour is a Kconfig map, not a pin choice,
+  on GPIO 11, 46 and 18 (opto LED returns on 10, 3 and 17, held low): which star is which colour is a Kconfig map, not a pin choice,
   because the wiring order is not known until the lamp is lit. 3.3 V drives DIM directly.
   PWM must run **slow** (~500 Hz) — the PT4115's dimming ratio collapses from 5000:1 at
   100 Hz to 25:1 at 20 kHz. The Kconfig default is 500 Hz, to be confirmed on the bench.

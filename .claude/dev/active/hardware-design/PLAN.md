@@ -207,6 +207,26 @@ the 2N7000 gate measured 12 V, drain 0 V, the DIM pad 0 V and module GND 0 V aga
 rail, yet the star stayed lit: that module fails "will not go dark" and is set aside. A
 different module in the same spot, wiring unchanged, switches dark and lit from the console.
 
+### Pins moved, 2026-11-14
+
+The bench wiring moved so each opto takes two adjacent header pins: a signal and a return.
+
+| Channel | Signal | Opto LED return |
+|---|---|---|
+| a | GPIO 11 | GPIO 10 |
+| b | GPIO 46 | GPIO 3 |
+| c | GPIO 18 | GPIO 17 |
+
+- The return pins are GPIOs driven low at boot. They sink ~2 mA each, the opto LED's
+  cathode current, never anything from the 12 V side.
+- 46 and 3 are strapping pins. 46 only matters with GPIO0 held low at reset, 3 only with a
+  JTAG eFuse burned. Both float at reset, so the opto stays dark until the firmware runs.
+- [x] Kconfig: signal defaults to 11, 46, 18, three return pins (10, 3, 17, -1 for none)
+- [x] `main.cpp` drives the return pins low before the driver starts, warns and carries on
+  if that fails
+- [x] Build, flash, confirm the banner: `channels: a=11 b=46 c=18`, `returns: a=10 b=3 c=17`
+- [ ] Measure on the bench
+
 ### Parts from school, the TI-lab shop
 
 Three channels plus one spare.

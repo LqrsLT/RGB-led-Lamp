@@ -104,7 +104,7 @@
 <text class="t lbl"  x="160" y="599" text-anchor="middle">devkit</text>
 <text class="t pin"  x="160" y="620" text-anchor="middle">powered from USB</text>
 
-<text class="t pin" x="268" y="552">GPIO 12</text>
+<text class="t pin" x="268" y="552">GPIO 11</text>
 <line class="sig" x1="260" y1="560" x2="345" y2="560"/>
 <rect class="part" x="345" y="551" width="46" height="18" rx="2"/>
 <line class="sig" x1="391" y1="560" x2="470" y2="560"/>
@@ -255,5 +255,5 @@
 <text class="t note" x="740" y="822">PC817C: the dot marks pin 1. Pins 1 and 2 are the LED, 3 and 4 the transistor.</text>
 <text class="t note" x="740" y="841">2N7000, flat face toward you, legs down: source, gate, drain.</text>
 <text class="t note" x="740" y="860">BS170 is mirrored: drain, gate, source.</text>
-<text class="t note" x="740" y="883">Channel a is GPIO 12, b is GPIO 13, c is GPIO 14. All three are wired the same.</text>
+<text class="t note" x="740" y="883">Channel a is GPIO 11, b is GPIO 46, c is GPIO 18. LED returns on 10, 3, 17. All three are wired the same.</text>
 </svg>
