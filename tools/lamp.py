@@ -8,6 +8,7 @@ Type the same commands the firmware console takes, without the prefix:
 plus a few that run here on the PC:
 
     breathe [a|b|c] [fade s] [off s]   fade a channel up and down until you press Enter
+    test [a|b|c]                       step through every channel, or one, and say what to measure
     help                               this list
     quit                               leave, the lamp keeps its state
 
@@ -154,6 +155,73 @@ class Breather:
         self._lamp.quiet.clear()
 
 
+# Black probe on the ESP32 GND for the first two lines, on the 12 V GND for the rest.
+# Half is "x 50", which the firmware maps to about 18% duty, so the averaged readings sit
+# well below the midpoint.
+TEST_STEPS = [
+    (
+        "off",
+        [
+            "GPIO pin           0 V",
+            "across the 1 kOhm  0 V, no current in the opto LED",
+            "2N7000 gate        about 12 V, the 10 kOhm pulls it up",
+            "DIM pad            about 0 V, the MOSFET holds it down",
+            "module VIN         about 12 V",
+            "star               dark",
+        ],
+    ),
+    (
+        "100",
+        [
+            "GPIO pin           3.3 V",
+            "across the 1 kOhm  about 2.1 V, so about 2 mA through the opto LED",
+            "2N7000 gate        below 0.5 V, the opto pulls it down",
+            "DIM pad            several volts, the module pulls it up itself",
+            "module VIN         about 12 V, it should not sag when the star lights",
+            "star               full, about 100 mA in series with the 1 Ohm sense as shipped",
+        ],
+    ),
+    (
+        "50",
+        [
+            "GPIO pin           about 0.6 V on a meter, it averages the PWM",
+            "2N7000 gate        about 10 V averaged, mostly high",
+            "star               clearly dimmer, steady, no visible flicker",
+        ],
+    ),
+]
+
+
+def run_test(lamp, channels):
+    lamp.quiet.set()
+    for command in ["on", "rgb ffffff", "level 100"] + [f"{c} off" for c in "abc"]:
+        lamp.send(command)
+    time.sleep(0.5)
+    print("Before the first step, power off and check:")
+    print("  ESP32 GND to 12 V GND   open, the meter reads OL. The two sides never join.")
+    print("  each module VIN to GND  no short, and the electrolytic stripe on GND")
+    try:
+        for channel in channels:
+            others = ", ".join(c for c in "abc" if c != channel)
+            print(f"\nchannel {channel}. Stars on {others} must stay dark the whole time.")
+            for state, readings in TEST_STEPS:
+                lamp.send(f"{channel} on" if state != "off" else f"{channel} off")
+                if state != "off":
+                    lamp.send(f"{channel} {state}")
+                print(f"\n  {channel} {state}")
+                for reading in readings:
+                    print(f"    {reading}")
+                input("  Enter for the next step ")
+            lamp.send(f"{channel} off")
+    finally:
+        # back to how this tool starts: channels switched on at full, lamp off
+        for command in [f"{c} 100" for c in "abc"] + [f"{c} on" for c in "abc"] + ["off"]:
+            lamp.send(command)
+        time.sleep(0.5)
+        lamp.quiet.clear()
+    print("\ndone, lamp is off")
+
+
 def parse_breathe(words):
     channel, fade, dark = "a", 3.0, 3.0
     if len(words) > 1:
@@ -207,6 +275,13 @@ def main():
                     continue
                 breather.start(channel, fade, dark)
                 print(f"breathing {channel}, press Enter to stop")
+                continue
+            if words[0] == "test":
+                channels = words[1:] or ["a", "b", "c"]
+                if not all(c in ("a", "b", "c") for c in channels):
+                    print("test [a|b|c]")
+                    continue
+                run_test(lamp, channels)
                 continue
             lamp.send(line)
     except (KeyboardInterrupt, EOFError):
