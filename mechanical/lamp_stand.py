@@ -441,7 +441,10 @@ def main():
     for i, a in enumerate(ARM_ANGLES):
         for k, s in place_arm(parts, a, PREVIEW_LEAF_TILT, PREVIEW_HEAD_TILT, PREVIEW_SLOT_POS).items():
             world[f"{k}_{i}"] = s
-    Part.makeCompound(list(world.values())).exportStep(os.path.join(out, "assembly.step"))
+    assembly = Part.makeCompound(list(world.values()))
+    assembly.exportStep(os.path.join(out, "assembly.step"))
+    # for viewing only, the heatsinks in it are stand-ins and the parts overlap at the teeth
+    write_stl(assembly, os.path.join(out, "assembly_view_only.stl"))
 
     # footprint at the preview pose and at the steepest outward lean the footprint allows
     bb = Part.makeCompound(list(world.values())).BoundBox

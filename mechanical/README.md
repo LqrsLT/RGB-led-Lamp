@@ -16,6 +16,7 @@ Takes about 15 s. Writes to `mechanical/out/` (not tracked):
 
 - one STL per part, named with how many to print (`leaf_x3.stl`)
 - `assembly.step`, the whole lamp, to open in the FreeCAD GUI
+- `assembly_view_only.stl`, the whole lamp as one mesh for viewers like MakerWorld. Not for printing
 - `preview.png`, four views with the 200 x 150 footprint drawn in red on the top view
 
 All sizes are constants at the top of `lamp_stand.py`. Change one and rebuild.
