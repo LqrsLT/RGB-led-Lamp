@@ -65,6 +65,7 @@ Matter**, **1.5 MB with it** (2026-08-21, IDF 5.5.4).
 | Understanding the project | `.claude/docs/product.md` |
 | Any code change | `.claude/rules/coding-style.md`, `.claude/rules/error-handling.md` |
 | Anything electrical, pins, MOSFETs | `.claude/docs/hardware.md` |
+| Stand, enclosure, 3D printing | `.claude/dev/active/lamp-stand/PLAN.md` |
 | New component | `.claude/docs/architecture.md` |
 | Matter work | `.claude/docs/matter.md` — read it all, it is a list of bugs already paid for |
 | ESP-IDF / RTOS / drivers | `.claude/rules/esp-idf.md` |
