@@ -37,6 +37,27 @@ def _shade(tri, colour):
     return np.clip(rgb[None, :] * k[:, None], 0, 1)
 
 
+def render_plate(placed, bed, out_dir):
+    """Top and angled views of the print plate, to check the layout."""
+    fig = plt.figure(figsize=(14, 7), dpi=110)
+    for i, (elev, azim) in enumerate(((90, -90), (35, -60))):
+        ax = fig.add_subplot(1, 2, i + 1, projection="3d")
+        for name, shape in placed:
+            tri = _triangles(shape, 0.6)
+            ax.add_collection3d(Poly3DCollection(tri, facecolors=_shade(tri, COLOURS.get(name.split("_")[0], "#888")),
+                                                 edgecolors="none"))
+        ax.plot([0, bed, bed, 0, 0], [0, 0, bed, bed, 0], [0] * 5, "r--", lw=1)
+        ax.set_xlim(0, bed)
+        ax.set_ylim(0, bed)
+        ax.set_zlim(0, bed)
+        ax.set_box_aspect((1, 1, 1))
+        ax.view_init(elev=elev, azim=azim)
+    fig.tight_layout()
+    path = os.path.join(out_dir, "demo_plate.png")
+    fig.savefig(path)
+    print(f"plate preview written to {path}")
+
+
 def render(world, out_dir, footprint=(200.0, 150.0)):
     meshes = []
     for name, shape in world.items():

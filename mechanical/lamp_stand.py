@@ -458,9 +458,12 @@ def main():
         fits = b.XLength <= FOOTPRINT_X and b.YLength <= FOOTPRINT_Y
         print(f"lean {tilt:2d} deg, head at slot top: {b.XLength:5.0f} x {b.YLength:5.0f} mm {'fits' if fits else 'too big'}")
 
-    import preview  # noqa: E402, lives next to this file
+    import plate  # noqa: E402, lives next to this file
+    import preview  # noqa: E402
 
     preview.render(world, out)
+    placed = plate.write_plate(parts, counts, os.path.join(out, "demo_plate.3mf"))
+    preview.render_plate(placed, plate.BED, out)
 
 
 if __name__ == "__main__":
