@@ -29,7 +29,17 @@ them away.
 | Q11 | Room to **route the LED wires back into the base** |
 | Q12 | Cable connections (connectors, terminals) get designed **later**, not now |
 
-## Approach (first concept, not yet confirmed by Lars)
+Answers from Lars on 2026-11-15, after the first concept:
+
+| # | Answer |
+|---|---|
+| A1 | "Trifold" means **three-fold rotational symmetry**: three arms 120 degrees apart round the centre |
+| A2 | The board just **stands on pegs**. No screws through its holes, so the hole positions do not matter |
+| A3 | Printer is a **Bambu Lab P2S** (256 mm cube bed) |
+| A4 | Mostly **PLA**, plus **translucent PETG** for over the LEDs |
+| A5 | Heatsink is **finned**, with a **hole in the bottom that has no thread** |
+
+## Approach (v1, built in `mechanical/lamp_stand.py`)
 
 - **Tooling.** The model is a parametric Python script run headless by FreeCAD 1.1
   (`freecadcmd`, installed at `/usr/bin`). It writes one STL per part plus a STEP
@@ -39,15 +49,13 @@ them away.
 - **Previews.** FreeCAD's GUI renderer does not work headless, so previews are drawn
   from the tessellated mesh with matplotlib (numpy and matplotlib are installed for
   system python). Lars checks the real thing by opening the STEP in the FreeCAD GUI.
-- **Base.** A box about 106 x 86 mm outside, 100 x 80 inside, so the 90 x 70 board has
-  5 mm around it. Four standoffs put the board's underside 12 mm above the ground.
-  Inside height gives at least 30 mm above the board top before the lid. Panel hole for a
-  DC barrel jack on the back wall, vent slots on the sides. The lid screws onto four
-  bosses that sit on the long walls, clear of the board corners.
-- **Leafs.** Three flat arms about 22 x 6 mm in section and 120 mm long, hinged on ears
-  that stand up from the lid. Left and right leafs swing outward in the left/right plane,
-  the back leaf swings backward. Hinge ears are inset from the lid edge so a leaf can
-  tilt about 25 degrees outward before it leaves the 200 x 150 footprint.
+- **Base.** A round cup, 124 mm across and 48 mm tall with the lid. Four corner pegs
+  hold the board 12 mm off the ground, each with an L-shaped lip that keeps the board
+  in place. There is 31 mm clear above the board. Barrel jack hole under arm 0, two vent
+  groups, and three lid screws on bosses placed clear of the board edges and corners.
+- **Leafs.** Three flat arms 22 x 6 mm in section, 130 mm from pivot to tip, at 0, 120 and
+  240 degrees. Each is hinged on an ear standing up from the lid, 38 mm from the centre,
+  and leans in or out along its own radial line.
 - **Joints are Hirth (radial serrated) faces, not friction or lockline.** Two toothed
   discs about 20 mm across, clamped by one M3 bolt and a printed knob with a captive nut.
   Teeth give fixed steps (24 teeth = 15 degrees) that cannot creep or wear soft the way
@@ -55,18 +63,30 @@ them away.
 - **Height.** Each leaf has a long slot. A carriage keyed into the slot slides along it
   and locks with the same bolt that holds the head, so one knob sets both height and
   head tilt.
-- **Head.** A split collar clamps round the heatsink (one M3 screw), with a toothed tab on
-  the side. The heatsink can also slide in the collar for fine height. Head tilt is in the
-  same plane as its leaf, so each spot moves along a line through the middle of the
-  ceiling, which is enough to overlap all three or pull them apart.
-- **Wires.** Zip-tie slots along the leaf edges, and a grommet hole in the lid next to
-  each hinge ear into the base.
+- **Head.** A cup the heatsink sits in, with a screw from below into the heatsink's bottom
+  hole (A5), and a toothed tab on the side. It tilts in the same plane as its leaf, so each
+  spot moves along a line through the middle of the ceiling. That is enough to overlap
+  all three or pull them apart. The head touches the heatsink, so print it in PETG.
+- **Diffuser.** A translucent PETG cap that slides over the top 8 mm of the fins (A4).
+- **Wires.** A clip-in channel along the outer edge of each leaf, the opening narrower
+  than the wire, then a 10 mm hole in the lid next to each hinge into the base.
+
+### v1 numbers (from the script, 2026-11-15)
+
+- Every part is a valid single solid. Printing it all takes about 205 cm3 of plastic.
+- Light height: heatsink top about 150 to 235 mm above the shelf, depending on slot position.
+- Footprint with every head at the top of its slot: 124 x 124 mm upright and 137 x 133 at
+  5 degrees outward lean. At 10 degrees it is 156 x 150, just over. **Leaning outward is
+  limited to about 8 degrees.** Leaning inward and head tilt are not limited by the footprint.
+  With the heads lower in their slots, the arms can lean further out.
+- Hardware: 3 x M3x20 and 3 x M3x25 socket heads, 6 x M3 nuts, 3 x M3x8 lid screws,
+  3 heatsink screws of unknown size. Details are in `mechanical/README.md`.
 
 ## Steps
 
-- [ ] Lars confirms the concept (especially what "trifold" means to him) and the open questions below
-- [ ] Script v1 in `mechanical/`: base, lid, leaf, carriage, head collar, knob
-- [ ] Assembly preview images and a footprint check against 200 x 150
+- [x] Lars confirms the concept and answers the first questions (A1 to A5)
+- [x] Script v1 in `mechanical/`: base, lid, leaf, carriage, slider, head, knob, diffuser
+- [x] Assembly preview images and a footprint check against 200 x 150
 - [ ] Lars prints a test joint (one Hirth pair plus a knob) before the full set
 - [ ] Revise from the test print: tooth size, bolt fit, hole tolerances
 - [ ] Full print and fit with the real board and heatsinks
@@ -79,16 +99,25 @@ them away.
   dimension has to stay editable.
 - Lid-mounted hinge ears rather than ears on the walls, because insetting the pivots is what
   lets a leaf tilt outward and still stay inside the 200 x 150 footprint.
+- Round base over a box, because three arms 120 degrees apart sit evenly on a circle.
+- Board held by corner pegs with locating lips, not screws (A2). It works with any board
+  that measures 90 x 70.
+- One arm points along the long side of the footprint. Turning it 90 degrees made no real
+  difference to the outward lean, because the heads sit to the side of their leaves.
+- Heatsink held by a screw in its bottom hole, not a clamp round the fins (A5).
+- Knobs hold the bolt head, and the far side of each joint holds a nut in a hex pocket, so
+  every joint can be adjusted by hand without tools.
+- Generated STL/STEP files are not committed (`mechanical/out/` is ignored). The script is
+  the source of truth.
 
 ## Open questions
 
-- What does "trifold" mean here: three arms around the base (current concept), or panels
-  hinged along vertical edges like a trifold mirror?
-- Perf board mounting holes: where are they (distance from the edges) and what diameter?
-  Default assumption is 2.5 mm in from each corner, for M2 or M3.
-- Which screws are on hand? Default assumption is M3 bolts and nuts.
-- Printer bed size and material (PLA or PETG). PETG is the better choice near warm heatsinks.
-- Power jack type and panel hole size. Default is an 8 mm hole, a placeholder.
+- Which screws are on hand? v1 assumes M3 bolts and nuts.
+- Diameter and depth of the heatsink's bottom hole. That decides the screw (self-tapping
+  into the aluminium, or tap a thread). `CUP_SCREW_CLEAR` is a placeholder.
+- Is 8 degrees of outward lean enough, or is the 200 x 150 footprint the softer limit?
+- Should each head also swivel sideways (a second axis), so a spot can leave its line?
+- Power jack type and panel hole size. `JACK_HOLE_D` = 8 mm is a placeholder.
 - Does the ESP32 devkit's USB port need to be reachable from outside the base?
 - Heatsink: is it smooth or finned on the outside, and does it have a screw hole in the
   bottom? A bottom screw would mount it better than a clamp collar.

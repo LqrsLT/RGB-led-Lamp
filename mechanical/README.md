@@ -1,0 +1,58 @@
+# Lamp stand (3D printed)
+
+Parametric FreeCAD model of the stand: a round base for the perf board and three arms at
+120 degrees, each carrying one LED heatsink. The plan, requirements and open questions
+are in `.claude/dev/active/lamp-stand/PLAN.md`.
+
+## Build
+
+From the repo root:
+
+```bash
+freecadcmd -c "import runpy; runpy.run_path('mechanical/lamp_stand.py', run_name='__main__')"
+```
+
+Takes about 15 s. Writes to `mechanical/out/` (not tracked):
+
+- one STL per part, named with how many to print (`leaf_x3.stl`)
+- `assembly.step`, the whole lamp, to open in the FreeCAD GUI
+- `preview.png`, four views with the 200 x 150 footprint drawn in red on the top view
+
+All sizes are constants at the top of `lamp_stand.py`. Change one and rebuild.
+
+## Parts and printing (Bambu P2S)
+
+| Part | Qty | Material | Orientation |
+|---|---|---|---|
+| base | 1 | PLA | as exported, floor down |
+| lid | 1 | PLA | as exported, ears pointing up |
+| leaf | 3 | PLA | flat, toothed face up |
+| carriage | 3 | PLA | toothed face up, tongue on the plate |
+| slider | 3 | PLA | nut pocket down, tongue up |
+| head | 3 | PETG | on its side, toothed face vertical. It touches the heatsink, PLA softens near 55 C |
+| knob | 6 | PLA | bolt-head pocket up |
+| diffuser | 3 | translucent PETG | upside down, closed end on the plate |
+
+Use "lay on face" in Bambu Studio to set the orientation.
+
+## Hardware
+
+| Item | Qty | Where |
+|---|---|---|
+| M3 x 20 socket head | 3 | arm hinges |
+| M3 x 25 socket head | 3 | head joints |
+| M3 nut | 6 | pockets in the lid ears and the sliders |
+| M3 x 8 screw | 3 | lid to base, self tapping into PLA |
+| screw for the heatsink bottom hole | 3 | size not known yet |
+
+Press each bolt head into its knob, with a drop of CA glue so it cannot spin.
+
+## How the joints work
+
+Every joint is a pair of toothed discs (24 teeth, so 15 degree steps) clamped by one bolt.
+Loosen the knob, move it, tighten. The teeth hold the angle, so the joint does not creep
+or wear soft the way the old lockline did. The carriage and slider grip the leaf slot from
+both sides, so the head knob sets the light's height and its tilt with one bolt.
+
+LED wires clip into the channel along the outer edge of each leaf and go into the base
+through the hole in the lid next to each hinge.

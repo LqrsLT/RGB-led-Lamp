@@ -83,3 +83,6 @@ Desktop.ini
 
 # Claude Code — track shared config, ignore personal/in-flight stuff
 .claude/settings.local.json
+
+# generated CAD output, rebuild with mechanical/lamp_stand.py
+mechanical/out/
