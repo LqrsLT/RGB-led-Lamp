@@ -31,9 +31,10 @@ All sizes are constants at the top of `lamp_stand.py`. Change one and rebuild.
 | lid | 1 | PLA | as exported, ears pointing up |
 | leaf | 3 | PLA | flat, toothed face up |
 | carriage | 3 | PLA | toothed face up, tongue on the plate |
-| slider | 3 | PLA | nut pocket down, tongue up |
+| slider | 3 | PLA | flat face down, tongue up |
+| knuckle | 3 | PLA | inner face (nut pocket) down, pan teeth up |
 | head | 3 | PETG | on its side, toothed face vertical. It touches the heatsink, PLA softens near 55 C |
-| knob | 6 | PLA | bolt-head pocket up |
+| knob | 9 | PLA | bolt-head pocket up |
 | diffuser | 3 | translucent PETG | upside down, closed end on the plate |
 
 Use "lay on face" in Bambu Studio to set the orientation.
@@ -43,8 +44,9 @@ Use "lay on face" in Bambu Studio to set the orientation.
 | Item | Qty | Where |
 |---|---|---|
 | M3 x 20 socket head | 3 | arm hinges |
-| M3 x 25 socket head | 3 | head joints |
-| M3 nut | 6 | pockets in the lid ears and the sliders |
+| M3 x 40 socket head | 3 | tilt joints, from behind the slider into the knuckle |
+| M3 x 30 socket head | 3 | pan joints, from the head into the knuckle |
+| M3 nut | 9 | pockets in the lid ears and two in each knuckle |
 | M3 x 8 screw | 3 | lid to base, self tapping into PLA |
 
 Press each bolt head into its knob, with a drop of CA glue so it cannot spin.
@@ -53,8 +55,15 @@ Press each bolt head into its knob, with a drop of CA glue so it cannot spin.
 
 Every joint is a pair of toothed discs (24 teeth, so 15 degree steps) clamped by one bolt.
 Loosen the knob, move it, tighten. The teeth hold the angle, so the joint does not creep
-or wear soft the way the old lockline did. The carriage and slider grip the leaf slot from
-both sides, so the head knob sets the light's height and its tilt with one bolt.
+or wear soft the way the old lockline did. Each arm has three:
+
+- **hinge**, at the lid, leans the arm in or out
+- **tilt**, knob behind the slider. The carriage and slider grip the leaf slot from both
+  sides, so this one knob sets the light's height and tips it in the arm's plane
+- **pan**, knob on the outer side of the head. Swings the light sideways out of that plane,
+  up to 90 degrees away from the leaf. Toward the leaf it hits the leaf after a few degrees
+
+Tilt and pan together let each light point anywhere in the half facing away from its leaf.
 
 The heatsink is glued into its cup, with no screw. The two LED wires run down fin gaps on
 opposite sides of the heatsink and leave the cup through the slots in its rim. Line the

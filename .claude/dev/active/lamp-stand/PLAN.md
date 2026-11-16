@@ -107,9 +107,15 @@ right angles to the tilt axis, as a knuckle between carriage and head, like a tr
 
 Steps:
 
-- [ ] `make_knuckle`, new head, knob and nut placement, `place_arm` with a pan angle
-- [ ] Print orientation, counts, colours, README hardware list
-- [ ] Rebuild, check every part is one valid solid, check the preview and the plate fit
+- [x] `make_knuckle`, new head, knob and nut placement, `place_arm` with a pan angle
+- [x] Print orientation, counts, colours, README hardware list
+- [x] Rebuild, check every part is one valid solid, check the preview and the plate fit
+
+Result (2026-11-16): every part is one valid solid, the full set still fits one P2S
+plate (252 x 255 mm). A sweep of pan from -90 to 90 at tilt 0 and -45 showed no clash
+panning away from the leaf. Panning toward it, the heatsink hits the leaf by 15 degrees.
+The cup slab is 23 mm above the slot pivot (12 mm in v1). Nut pockets are 4.4 mm (tilt)
+and 5.4 mm (pan) deep so the stock bolt lengths reach through the nut.
 
 ## Steps
 

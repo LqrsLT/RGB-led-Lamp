@@ -15,6 +15,7 @@ COLOURS = {
     "leaf": "#f2f2f2",
     "carriage": "#f2f2f2",
     "slider": "#f2f2f2",
+    "knuckle": "#f2f2f2",
     "head": "#f2f2f2",
     "knob": "#1a1a1a",
     "heatsink": "#8c8c8c",

@@ -17,7 +17,11 @@ import zipfile
 import MeshPart
 
 BED = 256.0  # Bambu P2S
-PRESETS = os.path.expanduser("~/.config/BambuStudio/system/BBL")
+FLATPAK_ID = "com.bambulab.BambuStudio"
+PRESET_DIRS = (
+    "~/.config/BambuStudio/system/BBL",
+    f"~/.var/app/{FLATPAK_ID}/config/BambuStudio/system/BBL",
+)
 PRINTER = "machine/Bambu Lab P2S 0.4 nozzle.json"
 PROCESS = "process/0.20mm Standard @BBL P2S.json"
 FILAMENT = {
@@ -88,16 +92,30 @@ def _write_parts(meshes, path, object_name):
         z.writestr("Metadata/model_settings.config", model_settings)
 
 
+def _bambu_cli():
+    """Command that runs Bambu Studio, installed natively or as a flatpak, or None."""
+    for name in ("bambustudio", "bambu-studio"):
+        exe = shutil.which(name)
+        if exe:
+            return [exe]
+    flatpak = shutil.which("flatpak")
+    if flatpak and subprocess.run([flatpak, "info", FLATPAK_ID], capture_output=True).returncode == 0:
+        return [flatpak, "run", FLATPAK_ID]
+    return None
+
+
 def _bambu_project(raw, path, filaments):
     """Let Bambu Studio wrap the parts in a full P2S project, then set the filament colours."""
-    exe = shutil.which("bambustudio") or shutil.which("bambu-studio")
-    if exe is None or not os.path.isdir(PRESETS):
+    cli = _bambu_cli()
+    presets_dir = next((d for d in map(os.path.expanduser, PRESET_DIRS) if os.path.isdir(d)), None)
+    if cli is None or presets_dir is None:
         return "Bambu Studio not found, written without colours"
-    presets = ";".join(os.path.join(PRESETS, p) for p in (PRINTER, PROCESS))
-    fils = ";".join(os.path.join(PRESETS, FILAMENT[m]) for _, m in filaments)
-    with tempfile.TemporaryDirectory() as tmp:
+    presets = ";".join(os.path.join(presets_dir, p) for p in (PRINTER, PROCESS))
+    fils = ";".join(os.path.join(presets_dir, FILAMENT[m]) for _, m in filaments)
+    # next to the output, because the flatpak can see the home folder but not /tmp
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(path))) as tmp:
         baked = os.path.join(tmp, "baked.3mf")
-        run = subprocess.run([exe, "--load-settings", presets, "--load-filaments", fils, "--export-3mf", baked, raw],
+        run = subprocess.run(cli + ["--load-settings", presets, "--load-filaments", fils, "--export-3mf", baked, raw],
                              cwd=tmp, capture_output=True, timeout=300)
         if run.returncode != 0 or not os.path.exists(baked):
             return f"Bambu Studio CLI failed ({run.returncode}), written without colours"

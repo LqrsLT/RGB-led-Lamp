@@ -61,6 +61,7 @@ HIRTH_TEETH = 24  # 15 degree steps
 BOLT_CLEAR = 3.4
 NUT_AF = 5.9  # M3 nut across flats plus print clearance
 NUT_DEPTH = 2.6
+NUT_H = 2.4  # M3 nut thickness
 
 # leaf
 LEAF_W = 22.0
@@ -89,7 +90,13 @@ CUP_RING_H = 5.0
 CUP_WIRE_SLOT_W = 3.0  # the LED wires run down fin gaps on opposite sides and out through these
 TAB_T = 5.0
 TAB_W = 26.0
-CUP_Z = 12.0  # cup base underside above the head pivot
+
+# knuckle between carriage and head: tilt across the arm, pan along its radial line
+KNUCKLE_R = HIRTH_R + 1.0  # half size of the block round each toothed face
+PAN_Z = 6.0  # pan bolt above the tilt bolt, so the two bolts miss each other
+PAN_LIFT = 17.0  # cup slab above the pan axis, clears the knuckle corners at any pan angle
+TILT_BOLT = 40.0
+PAN_BOLT = 30.0
 
 # diffuser over the LED, translucent PETG
 DIFF_WALL = 1.2
@@ -107,6 +114,7 @@ KNOB_FLUTES = 8
 # tilts used for the preview and the footprint check
 PREVIEW_LEAF_TILT = 10.0  # positive leans the arm outward
 PREVIEW_HEAD_TILT = -12.0
+PREVIEW_HEAD_PAN = -20.0  # negative swings the head away from its leaf
 PREVIEW_SLOT_POS = 80.0
 FOOTPRINT_X = 200.0
 FOOTPRINT_Y = 150.0
@@ -191,6 +199,11 @@ def hirth_facing(direction, phase=0.0):
     return rotated(t, V(1, 0, 0), -90 if direction > 0 else 90)
 
 
+def hirth_facing_x(direction, phase=0.0):
+    """Toothed face pointing along +x or -x, for plates that lie in the yz plane."""
+    return rotated(hirth(phase), V(0, 1, 0), 90 if direction > 0 else -90)
+
+
 def plate_xz(x_half, z0, z1, y0, y1, round_bottom=False, round_top=False):
     """Plate in the xz plane, with optional half round ends centred on x=0."""
     r = x_half
@@ -204,16 +217,31 @@ def plate_xz(x_half, z0, z1, y0, y1, round_bottom=False, round_top=False):
     return fuse_all(parts)
 
 
+def plate_yz(y_half, z0, z1, x0, x1, round_bottom=False):
+    """Plate in the yz plane, with an optional half round bottom centred on y=0."""
+    return rotated(plate_xz(y_half, z0, z1, -x1, -x0, round_bottom=round_bottom), V(0, 0, 1), 90)
+
+
 def bolt_hole_y(z=0.0):
     return cyl(BOLT_CLEAR / 2, 200, V(0, -100, z), V(0, 1, 0))
 
 
-def nut_pocket_y(y_face, direction, z=0.0):
+def bolt_hole_x(y, z):
+    return cyl(BOLT_CLEAR / 2, 200, V(-100, y, z), V(1, 0, 0))
+
+
+def nut_pocket_y(y_face, direction, z=0.0, depth=NUT_DEPTH):
     """Hex pocket for an M3 nut, opening on the face at y_face and going into the part."""
-    p = rotated(hex_prism(NUT_AF, NUT_DEPTH + 0.01), V(1, 0, 0), -90)  # along +y
+    p = rotated(hex_prism(NUT_AF, depth + 0.01), V(1, 0, 0), -90)  # along +y
     if direction < 0:
         p = rotated(p, V(1, 0, 0), 180)
     return moved(p, V(0, y_face - 0.005 * direction, z))
+
+
+def nut_pocket_x(x_face, y, z, depth):
+    """Hex pocket opening on the face at x_face and going into the part along +x."""
+    p = rotated(hex_prism(NUT_AF, depth + 0.01), V(0, 1, 0), 90)
+    return moved(p, V(x_face - 0.005, y, z))
 
 
 # Stack along the pivot axis (local y), measured from the ear's centre plane
@@ -223,12 +251,24 @@ LEAF_Y0 = EAR_Y1 + HIRTH_H
 LEAF_Y1 = LEAF_Y0 + LEAF_T
 CARR_Y0 = LEAF_Y1
 CARR_Y1 = CARR_Y0 + CARRIAGE_T
-TAB_Y0 = CARR_Y1 + HIRTH_H
-TAB_Y1 = TAB_Y0 + TAB_T
-CUP_RO = CUP_ID / 2 + CUP_WALL
-CUP_YC = TAB_Y1 + CUP_RO
+KN_Y0 = CARR_Y1 + HIRTH_H
+KN_Y1 = KN_Y0 + 2 * KNUCKLE_R
 SLIDER_Y1 = LEAF_Y0
 SLIDER_Y0 = SLIDER_Y1 - SLIDER_T
+
+# pan joint, across the knuckle's outer face (local +x)
+PAN_Y = KN_Y0 + KNUCKLE_R
+KN_X1 = KNUCKLE_R
+HEAD_X0 = KN_X1 + HIRTH_H
+HEAD_X1 = HEAD_X0 + TAB_T
+CUP_RO = CUP_ID / 2 + CUP_WALL
+CUP_YC = PAN_Y
+CUP_Z = PAN_Z + PAN_LIFT  # cup slab underside above the tilt pivot
+
+# nuts sit deeper where the bolt does not reach the far face
+KNOB_UNDER_HEAD = KNOB_H - KNOB_HEAD_DEPTH
+TILT_NUT_DEPTH = KNOB_UNDER_HEAD + SLIDER_T + LEAF_T + CARRIAGE_T + HIRTH_H + 2 * KNUCKLE_R - TILT_BOLT + NUT_H + 0.5
+PAN_NUT_DEPTH = KNOB_UNDER_HEAD + TAB_T + HIRTH_H + 2 * KNUCKLE_R - PAN_BOLT + NUT_H + 0.5
 
 
 def make_base():
@@ -324,30 +364,42 @@ def make_carriage():
 
 
 def make_slider():
-    """Back plate behind the slot, holds the nut for the head bolt."""
+    """Back plate behind the slot. The tilt bolt's knob sits on its back."""
     body = box(-SLIDER_W / 2, SLIDER_Y0, -SLIDER_H / 2, SLIDER_W / 2, SLIDER_Y1, SLIDER_H / 2)
     tongue = box(-TONGUE_W / 2, SLIDER_Y1 - 0.1, -TONGUE_LEN / 2, TONGUE_W / 2, SLIDER_Y1 + LEAF_T / 2 - 0.2,
                  TONGUE_LEN / 2)
     s = fuse_all([body, tongue])
-    return s.cut(bolt_hole_y()).cut(nut_pocket_y(SLIDER_Y0, +1)).removeSplitter()
+    return s.cut(bolt_hole_y()).removeSplitter()
+
+
+def make_knuckle():
+    """Block between carriage and head. Tilt teeth on the back, pan teeth on the outer side.
+    Tilt pivot at the origin."""
+    r = KNUCKLE_R
+    k = plate_xz(r, -r, PAN_Z + r, KN_Y0, KN_Y1, round_bottom=True)
+    k = k.fuse(moved(hirth_facing(-1, phase=math.pi / HIRTH_TEETH), V(0, KN_Y0, 0)))
+    k = k.fuse(moved(hirth_facing_x(+1), V(KN_X1, PAN_Y, PAN_Z)))
+    k = k.cut(bolt_hole_y()).cut(nut_pocket_y(KN_Y1, -1, depth=TILT_NUT_DEPTH))
+    k = k.cut(bolt_hole_x(PAN_Y, PAN_Z)).cut(nut_pocket_x(-r, PAN_Y, PAN_Z, PAN_NUT_DEPTH))
+    return k.removeSplitter()
 
 
 def make_head():
-    """Toothed tab plus a cup the heatsink is glued into. Pivot at the origin."""
+    """Toothed tab on the outer side, slab over the knuckle, cup on the slab.
+    Same frame as the knuckle, pan axis along x through (PAN_Y, PAN_Z)."""
     r = TAB_W / 2
-    tab_top = CUP_Z + CUP_BASE_T
-    tab = plate_xz(r, -r, tab_top, TAB_Y0, TAB_Y1, round_bottom=True)
-    tab = tab.fuse(moved(hirth_facing(-1, phase=math.pi / HIRTH_TEETH), V(0, TAB_Y0, 0)))
+    slab_top = CUP_Z + CUP_BASE_T
+    tab = moved(plate_yz(r, PAN_Z - r, slab_top, HEAD_X0, HEAD_X1, round_bottom=True), V(0, PAN_Y, 0))
+    tab = tab.fuse(moved(hirth_facing_x(-1, phase=math.pi / HIRTH_TEETH), V(HEAD_X0, PAN_Y, PAN_Z)))
     cup_c = V(0, CUP_YC, CUP_Z)
     cup = cyl(CUP_RO, CUP_BASE_T + CUP_RING_H, cup_c)
     cup = cup.cut(cyl(CUP_ID / 2, CUP_RING_H + 1, cup_c + V(0, 0, CUP_BASE_T)))
-    bridge = box(-r, TAB_Y1 - 0.1, CUP_Z, r, CUP_YC, tab_top)
-    head = fuse_all([tab, cup, bridge])
-    head = head.cut(bolt_hole_y())
-    # one slot each side, across the arm, so neither wire runs into the tab
-    slot_z = CUP_Z + CUP_BASE_T
-    head = head.cut(box(-CUP_RO - 1, CUP_YC - CUP_WIRE_SLOT_W / 2, slot_z,
-                        CUP_RO + 1, CUP_YC + CUP_WIRE_SLOT_W / 2, slot_z + CUP_RING_H + 1))
+    slab = box(0, PAN_Y - r, CUP_Z, HEAD_X1, PAN_Y + r, slab_top)
+    head = fuse_all([tab, cup, slab])
+    head = head.cut(bolt_hole_x(PAN_Y, PAN_Z))
+    # one slot each side, along the arm, so neither wire runs into the tab
+    head = head.cut(box(-CUP_WIRE_SLOT_W / 2, CUP_YC - CUP_RO - 1, slab_top,
+                        CUP_WIRE_SLOT_W / 2, CUP_YC + CUP_RO + 1, slab_top + CUP_RING_H + 1))
     return head.removeSplitter()
 
 
@@ -380,7 +432,7 @@ def make_knob():
     return rotated(k, V(1, 0, 0), -90).removeSplitter()
 
 
-def place_arm(parts, angle, leaf_tilt, head_tilt, slot_pos):
+def place_arm(parts, angle, leaf_tilt, head_tilt, slot_pos, head_pan=0.0):
     """World placement of one arm's moving parts."""
 
     def at_pivot(shape):
@@ -391,15 +443,21 @@ def place_arm(parts, angle, leaf_tilt, head_tilt, slot_pos):
         s = rotated(shape, V(0, 1, 0), extra_tilt)
         return at_pivot(moved(s, V(0, 0, slot_pos)))
 
+    def on_head(shape):
+        return on_slot(rotated(shape, V(1, 0, 0), head_pan, V(0, PAN_Y, PAN_Z)), head_tilt)
+
+    knob = parts["knob"]
     return {
         "leaf": at_pivot(parts["leaf"]),
-        "knob_hinge": at_pivot(moved(parts["knob"], V(0, LEAF_Y1, 0))),
+        "knob_hinge": at_pivot(moved(knob, V(0, LEAF_Y1, 0))),
         "carriage": on_slot(parts["carriage"]),
         "slider": on_slot(parts["slider"]),
-        "head": on_slot(parts["head"], head_tilt),
-        "knob_head": on_slot(moved(parts["knob"], V(0, TAB_Y1, 0)), head_tilt),
-        "heatsink": on_slot(parts["heatsink"], head_tilt),
-        "diffuser": on_slot(parts["diffuser"], head_tilt),
+        "knob_tilt": on_slot(moved(rotated(knob, V(0, 0, 1), 180), V(0, SLIDER_Y0, 0))),
+        "knuckle": on_slot(parts["knuckle"], head_tilt),
+        "head": on_head(parts["head"]),
+        "knob_pan": on_head(moved(rotated(knob, V(0, 0, 1), -90), V(HEAD_X1, PAN_Y, PAN_Z))),
+        "heatsink": on_head(parts["heatsink"]),
+        "diffuser": on_head(parts["diffuser"]),
     }
 
 
@@ -419,12 +477,13 @@ def main():
         "leaf": make_leaf(),
         "carriage": make_carriage(),
         "slider": make_slider(),
+        "knuckle": make_knuckle(),
         "head": make_head(),
         "knob": make_knob(),
         "diffuser": make_diffuser(),
         "heatsink": make_heatsink_dummy(),
     }
-    counts = {"base": 1, "lid": 1, "leaf": 3, "carriage": 3, "slider": 3, "head": 3, "knob": 6, "diffuser": 3}
+    counts = {"base": 1, "lid": 1, "leaf": 3, "carriage": 3, "slider": 3, "knuckle": 3, "head": 3, "knob": 9, "diffuser": 3}
     for name, shape in parts.items():
         print(f"{name:9s} valid={shape.isValid()} solids={len(shape.Solids)} vol={shape.Volume / 1000:7.1f} cm3")
         if name in counts:
@@ -432,7 +491,8 @@ def main():
 
     world = {"base": parts["base"], "lid": parts["lid"]}
     for i, a in enumerate(ARM_ANGLES):
-        for k, s in place_arm(parts, a, PREVIEW_LEAF_TILT, PREVIEW_HEAD_TILT, PREVIEW_SLOT_POS).items():
+        for k, s in place_arm(parts, a, PREVIEW_LEAF_TILT, PREVIEW_HEAD_TILT, PREVIEW_SLOT_POS,
+                                PREVIEW_HEAD_PAN).items():
             world[f"{k}_{i}"] = s
     assembly = Part.makeCompound(list(world.values()))
     assembly.exportStep(os.path.join(out, "assembly.step"))
@@ -446,7 +506,7 @@ def main():
         moving = [parts["base"]]
         for a in ARM_ANGLES:
             p = place_arm(parts, a, tilt, 0.0, SLOT_TO)
-            moving += [p["head"], p["leaf"], p["diffuser"], p["knob_head"]]
+            moving += [p["head"], p["leaf"], p["diffuser"], p["knob_pan"]]
         b = Part.makeCompound(moving).BoundBox
         fits = b.XLength <= FOOTPRINT_X and b.YLength <= FOOTPRINT_Y
         print(f"lean {tilt:2d} deg, head at slot top: {b.XLength:5.0f} x {b.YLength:5.0f} mm {'fits' if fits else 'too big'}")

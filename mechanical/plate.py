@@ -22,7 +22,8 @@ ORIENT = {
     "leaf": [(V(1, 0, 0), -90), (V(0, 0, 1), 90)],  # flat, toothed face up, long side along x
     "carriage": [],  # stands on its edge, teeth and tongue both on vertical faces
     "slider": [(V(1, 0, 0), 90)],  # nut pocket down, tongue up
-    "head": [(V(0, 1, 0), -90)],  # on its side, cup ring axis horizontal
+    "knuckle": [(V(0, 1, 0), -90)],  # inner face down, pan teeth up
+    "head": [(V(1, 0, 0), 90)],  # on its side, cup ring axis horizontal
     "knob": [(V(1, 0, 0), 90)],  # bolt-head pocket up
     "diffuser": [(V(1, 0, 0), 180)],  # closed end on the plate
 }
