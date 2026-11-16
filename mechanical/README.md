@@ -43,13 +43,16 @@ Use "lay on face" in Bambu Studio to set the orientation.
 
 | Item | Qty | Where |
 |---|---|---|
-| M3 x 20 socket head | 3 | arm hinges |
-| M3 x 40 socket head | 3 | tilt joints, from behind the slider into the knuckle |
-| M3 x 30 socket head | 3 | pan joints, from the head into the knuckle |
+| M3 x 25 socket head | 9 | every joint: hinges, tilt (from behind the slider into the knuckle) and pan (from the head into the knuckle) |
 | M3 nut | 9 | pockets in the lid ears and two in each knuckle |
 | M3 x 8 screw | 3 | lid to base, self tapping into PLA |
 
 Press each bolt head into its knob, with a drop of CA glue so it cannot spin.
+
+The knuckle's nut pockets are deep, so one bolt length fits every joint. The tilt nut drops
+19 mm down the hole in the knuckle's front face, the pan nut 10 mm into its inner face.
+Push each one to the bottom with a screwdriver before fitting the bolt. At the hinge the
+bolt sticks out about 8 mm past the nut.
 
 ## How the joints work
 

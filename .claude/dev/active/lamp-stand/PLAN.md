@@ -114,8 +114,12 @@ Steps:
 Result (2026-11-16): every part is one valid solid, the full set still fits one P2S
 plate (252 x 255 mm). A sweep of pan from -90 to 90 at tilt 0 and -45 showed no clash
 panning away from the leaf. Panning toward it, the heatsink hits the leaf by 15 degrees.
-The cup slab is 23 mm above the slot pivot (12 mm in v1). Nut pockets are 4.4 mm (tilt)
-and 5.4 mm (pan) deep so the stock bolt lengths reach through the nut.
+The cup slab is 23 mm above the slot pivot (12 mm in v1).
+
+Same day, Lars only has M3 x 25 on hand, so every joint now uses that one length. The
+knuckle's nut pockets are sunk to where the bolt reaches: 19.4 mm (tilt) and 10.4 mm (pan),
+each bolt 0.5 mm past its nut. The pan axis moved up to 8 mm above the tilt axis to keep
+1.6 mm of wall between the two pockets, so the cup slab is now 25 mm above the slot pivot.
 
 ## Steps
 

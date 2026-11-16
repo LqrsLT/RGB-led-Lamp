@@ -93,10 +93,9 @@ TAB_W = 26.0
 
 # knuckle between carriage and head: tilt across the arm, pan along its radial line
 KNUCKLE_R = HIRTH_R + 1.0  # half size of the block round each toothed face
-PAN_Z = 6.0  # pan bolt above the tilt bolt, so the two bolts miss each other
+PAN_Z = 8.0  # pan bolt above the tilt bolt, so the bolts and their deep nut pockets miss each other
 PAN_LIFT = 17.0  # cup slab above the pan axis, clears the knuckle corners at any pan angle
-TILT_BOLT = 40.0
-PAN_BOLT = 30.0
+BOLT = 25.0  # every joint uses the same M3 x 25, the nuts sit as deep as it reaches
 
 # diffuser over the LED, translucent PETG
 DIFF_WALL = 1.2
@@ -267,8 +266,8 @@ CUP_Z = PAN_Z + PAN_LIFT  # cup slab underside above the tilt pivot
 
 # nuts sit deeper where the bolt does not reach the far face
 KNOB_UNDER_HEAD = KNOB_H - KNOB_HEAD_DEPTH
-TILT_NUT_DEPTH = KNOB_UNDER_HEAD + SLIDER_T + LEAF_T + CARRIAGE_T + HIRTH_H + 2 * KNUCKLE_R - TILT_BOLT + NUT_H + 0.5
-PAN_NUT_DEPTH = KNOB_UNDER_HEAD + TAB_T + HIRTH_H + 2 * KNUCKLE_R - PAN_BOLT + NUT_H + 0.5
+TILT_NUT_DEPTH = KNOB_UNDER_HEAD + SLIDER_T + LEAF_T + CARRIAGE_T + HIRTH_H + 2 * KNUCKLE_R - BOLT + NUT_H + 0.5
+PAN_NUT_DEPTH = KNOB_UNDER_HEAD + TAB_T + HIRTH_H + 2 * KNUCKLE_R - BOLT + NUT_H + 0.5
 
 
 def make_base():
