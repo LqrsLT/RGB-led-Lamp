@@ -17,6 +17,7 @@ Takes about 15 s. Writes to `mechanical/out/` (not tracked):
 - one STL per part, named with how many to print (`leaf_x3.stl`)
 - `assembly.step`, the whole lamp, to open in the FreeCAD GUI
 - `assembly_view_only.stl`, the whole lamp as one mesh for viewers like MakerWorld. Not for printing
+- `assembly_coloured.3mf`, the whole lamp as a Bambu Studio project on a P2S: one object, every part named and on its own coloured filament. Needs Bambu Studio installed at build time, without it the parts still come out split but uncoloured
 - `demo_plate.3mf`, every part for one lamp in print orientation on one P2S plate, each a separate object, plus `demo_plate.png` to check the layout
 - `preview.png`, four views with the 200 x 150 footprint drawn in red on the top view
 

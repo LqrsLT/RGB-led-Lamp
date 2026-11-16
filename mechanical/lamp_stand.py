@@ -451,8 +451,16 @@ def main():
         fits = b.XLength <= FOOTPRINT_X and b.YLength <= FOOTPRINT_Y
         print(f"lean {tilt:2d} deg, head at slot top: {b.XLength:5.0f} x {b.YLength:5.0f} mm {'fits' if fits else 'too big'}")
 
-    import plate  # noqa: E402, lives next to this file
+    import bambu3mf  # noqa: E402, lives next to this file
+    import plate  # noqa: E402
     import preview  # noqa: E402
+
+    coloured = []
+    for name, shape in world.items():
+        key = name.split("_")[0]
+        material = "PETG" if key in ("head", "diffuser") else "PLA"
+        coloured.append((name, shape, (preview.COLOURS[key].upper(), material)))
+    bambu3mf.write_coloured(coloured, os.path.join(out, "assembly_coloured.3mf"))
 
     preview.render(world, out)
     placed = plate.write_plate(parts, counts, os.path.join(out, "demo_plate.3mf"))
