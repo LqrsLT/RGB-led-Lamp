@@ -459,7 +459,7 @@ def main():
     for name, shape in world.items():
         key = name.split("_")[0]
         material = "PETG" if key in ("head", "diffuser") else "PLA"
-        coloured.append((name, shape, (preview.COLOURS[key].upper(), material)))
+        coloured.append((name, shape, (preview.colour_of(name).upper(), material)))
     bambu3mf.write_coloured(coloured, os.path.join(out, "assembly_coloured.3mf"))
 
     preview.render(world, out)

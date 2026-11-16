@@ -10,16 +10,28 @@ import numpy as np  # noqa: E402
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection  # noqa: E402
 
 COLOURS = {
-    "base": "#9aa3ad",
-    "lid": "#b8c0c8",
-    "leaf": "#3d6fb6",
-    "carriage": "#e0913a",
-    "slider": "#e0913a",
-    "head": "#d9d9d9",
-    "knob": "#333333",
-    "heatsink": "#6e6e6e",
-    "diffuser": "#f4f0d0",
+    "base": "#f2f2f2",
+    "lid": "#f2f2f2",
+    "leaf": "#f2f2f2",
+    "carriage": "#f2f2f2",
+    "slider": "#f2f2f2",
+    "head": "#f2f2f2",
+    "knob": "#1a1a1a",
+    "heatsink": "#8c8c8c",
+    "diffuser": "#fafaf0",
 }
+# one small part per arm carries the colour of that arm's LED, the rest stays white
+ACCENT_PART = "slider"
+ACCENTS = ("#d62828", "#2a9d4b", "#1f5fd1")
+
+
+def colour_of(name):
+    """Colour for an assembly part name like slider_1, where the number is the arm."""
+    key = name.split("_")[0]
+    arm = name.rsplit("_", 1)[-1]
+    if key == ACCENT_PART and arm.isdigit():
+        return ACCENTS[int(arm) % len(ACCENTS)]
+    return COLOURS.get(key, "#888888")
 LIGHT = np.array([0.4, -0.5, 0.8])
 
 
@@ -61,9 +73,8 @@ def render_plate(placed, bed, out_dir):
 def render(world, out_dir, footprint=(200.0, 150.0)):
     meshes = []
     for name, shape in world.items():
-        key = name.split("_")[0]
         tri = _triangles(shape)
-        meshes.append((tri, _shade(tri, COLOURS.get(key, "#888888"))))
+        meshes.append((tri, _shade(tri, colour_of(name))))
     allpts = np.concatenate([m[0].reshape(-1, 3) for m in meshes])
     lo, hi = allpts.min(axis=0), allpts.max(axis=0)
     centre = (lo + hi) / 2
