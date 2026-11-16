@@ -59,5 +59,5 @@ The heatsink is glued into its cup, with no screw. The two LED wires run down fi
 opposite sides of the heatsink and leave the cup through the slots in its rim. Line the
 gaps up with the slots before gluing.
 
-From there the LED wires clip into the channel along the outer edge of each leaf and go into the base
-through the hole in the lid next to each hinge.
+The leaf has no wire channel. Route the wires down the arm however suits, then into the
+base through the hole in the lid next to each hinge.

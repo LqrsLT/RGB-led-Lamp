@@ -69,9 +69,6 @@ LEAF_LEN = 130.0  # pivot to top end
 SLOT_W = 6.4
 SLOT_FROM = 35.0
 SLOT_TO = 120.0
-WIRE_CH_D = 3.2  # clip-in wire channel along one edge
-WIRE_CH_SLIT = 1.8
-WIRE_CH_FROM = 14.0
 
 # carriage and slider either side of the slot
 TONGUE_W = SLOT_W - 0.4
@@ -313,13 +310,6 @@ def make_leaf():
     slot = plate_xz(SLOT_W / 2, SLOT_FROM - SLOT_W / 2, SLOT_TO + SLOT_W / 2, LEAF_Y0 - 1, LEAF_Y1 + 1,
                     round_bottom=True, round_top=True)
     leaf = leaf.cut(slot)
-    # clip-in wire channel along the +x edge, open through a slit narrower than the wires
-    ch_x = r - WIRE_CH_D / 2 - 0.6
-    ch_y = (LEAF_Y0 + LEAF_Y1) / 2
-    length = LEAF_LEN - WIRE_CH_FROM + r
-    leaf = leaf.cut(cyl(WIRE_CH_D / 2, length, V(ch_x, ch_y, WIRE_CH_FROM)))
-    leaf = leaf.cut(box(ch_x, ch_y - WIRE_CH_SLIT / 2, WIRE_CH_FROM, r + 1, ch_y + WIRE_CH_SLIT / 2,
-                        WIRE_CH_FROM + length))
     return leaf.removeSplitter()
 
 

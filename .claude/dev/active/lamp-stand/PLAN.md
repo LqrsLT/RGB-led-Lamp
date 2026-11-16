@@ -70,8 +70,8 @@ Answers from Lars on 2026-11-15, after the first concept:
   spot moves along a line through the middle of the ceiling. That is enough to overlap
   all three or pull them apart. The head touches the heatsink, so print it in PETG.
 - **Diffuser.** A translucent PETG cap that slides over the top 8 mm of the fins (A4).
-- **Wires.** A clip-in channel along the outer edge of each leaf, the opening narrower
-  than the wire, then a 10 mm hole in the lid next to each hinge into the base.
+- **Wires.** No channel on the leaf (removed on Lars's request, 2026-11-16). The wires go
+  into the base through a 10 mm hole in the lid next to each hinge.
 
 ### v1 numbers (from the script, 2026-11-15)
 
