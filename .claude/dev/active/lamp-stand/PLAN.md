@@ -84,6 +84,33 @@ Answers from Lars on 2026-11-15, after the first concept:
 - Hardware: 3 x M3x20 and 3 x M3x25 socket heads, 6 x M3 nuts, 3 x M3x8 lid screws,
   Details are in `mechanical/README.md`.
 
+## v2: pan knuckle at the head (Lars, 2026-11-16, "do option a")
+
+Lean and head tilt turn about parallel axes, so every spot can only move along its own
+radial line. A spot needs two independent angles to aim anywhere. v2 adds a pan axis at
+right angles to the tilt axis, as a knuckle between carriage and head, like a tripod head.
+
+- **Knuckle.** A 22 x 22 mm block. Its back face carries the tilt teeth (bolt across the
+  arm, as before). Its outer face carries the pan teeth (bolt along the arm's radial line),
+  6 mm above the tilt bolt so the two bolts miss each other. Nuts sit in hex pockets on
+  the knuckle's front and inner faces.
+- **Head.** The toothed tab moves to the outer side and the cup sits on a slab over the
+  knuckle, 17 mm above the pan axis, so the knuckle's corners clear the slab at any pan
+  angle. The cup stays centred on the arm. Wire slots turn 90 degrees so they leave
+  away from the tab.
+- **Tilt knob moves behind the slider.** The tilt bolt now ends in the knuckle, so its
+  head and knob go on the back, where nothing is in the way, and the slider loses its
+  nut pocket.
+- Panning toward the leaf is stopped by the leaf itself. Panning away is free to 90.
+- Cost: one knuckle, one M3x30, one nut and one knob per arm. The tilt bolt grows from
+  M3x25 to M3x40. The cup sits about 10 mm further from the slot than in v1.
+
+Steps:
+
+- [ ] `make_knuckle`, new head, knob and nut placement, `place_arm` with a pan angle
+- [ ] Print orientation, counts, colours, README hardware list
+- [ ] Rebuild, check every part is one valid solid, check the preview and the plate fit
+
 ## Steps
 
 - [x] Lars confirms the concept and answers the first questions (A1 to A5)
@@ -117,7 +144,6 @@ Answers from Lars on 2026-11-15, after the first concept:
 - Which screws are on hand? v1 assumes M3 bolts and nuts.
 - Wire diameter. `CUP_WIRE_SLOT_W` = 3 mm is a guess from the photo.
 - Is 8 degrees of outward lean enough, or is the 200 x 150 footprint the softer limit?
-- Should each head also swivel sideways (a second axis), so a spot can leave its line?
 - Power jack type and panel hole size. `JACK_HOLE_D` = 8 mm is a placeholder.
 - Does the ESP32 devkit's USB port need to be reachable from outside the base?
 - How hot do the heatsinks get at the real drive current? PLA softens around 55 to 60 C.
