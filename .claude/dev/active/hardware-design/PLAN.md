@@ -26,9 +26,9 @@ the input voltage. A 12 V strip would have been the wrong load for it.
                     ┌─── fuse 1 A ───┬──────────────┬──────────────┬──────────────┐
   12 V 2 A ─────────┤                │              │              │              │
                     │           [PT4115 #1]    [PT4115 #2]    [PT4115 #3]   [12V→5V buck]
-                 220 µF bulk         │              │              │         (MP1584 etc)
+                 220 µF bulk         │              │              │          (DD4012SA)
                     │             RED star      GREEN star     BLUE star         │
-                    │                                                        Schottky
+                    │                                                            │
                     │                                                            │
                     │              DIM ▲          DIM ▲          DIM ▲       5 V pin
                     │                  │              │              │            │
@@ -117,18 +117,17 @@ at 1 A, comfortably above the real draw and well under the brick's rating.
 
 ## Powering the ESP32 from the same rail
 
-12 V → 5 V buck module (MP1584EN or similar adjustable, 3 A rating is plenty) → Schottky
-diode → the devkit's 5 V pin → the board's own LDO makes 3.3 V.
+12 V → DD4012SA fixed 5 V step-down module (5 to 40 V in, 1 A out, school shop LA21) →
+the devkit's 5 V pin → the board's own LDO makes 3.3 V.
 
 Why through the 5 V pin rather than 3.3 V directly: it uses the board's existing regulator
 and protection, and it is the path the devkit is designed for. Feeding 3V3 directly
 back-drives the LDO and fights with USB.
 
-**The Schottky matters.** During development USB is plugged in for flashing while the 12 V
-rail is also live — two sources on one node. A series Schottky (SS34 class) from the buck
-output to the 5 V pin stops USB back-feeding the buck. Trim the buck so that after the
-~0.4 V drop the board sees **5.1–5.2 V**, slightly above USB's ~4.9 V, so the 12 V rail
-wins whenever it is present and USB takes over when it is not.
+**No Schottky (decided 2026-11-16).** The finished lamp never has USB plugged in, so there
+is no second source on the 5 V pin and nothing to back-feed. The one rule that replaces
+the diode: **unplug the 12 V before plugging USB in to flash.** Both at once puts the
+buck's output and the USB 5 V on one node.
 
 ## Optocoupler drive, proposed 2026-11-06
 
@@ -279,7 +278,7 @@ the Cree ones pass test 0. Waiting for a replacement would cost more than the st
 | 10 kΩ | the gate pull-up |
 | 220 Ω | in place of the 1 kΩ, ~9 mA through the opto LED, fine for a GPIO |
 | 100 µF 25 V | in place of the 470 µF |
-| MP1584 buck | later, if one plug matters more than the isolation |
+| DD4012SA buck | later, if one plug matters more than the isolation |
 
 The only part new to this design is the PC817C. The LDRs and the NE555 stay out.
 
@@ -321,8 +320,7 @@ irrelevant, the lamp never uses it.
 | 100 nF ceramic | 5 | pairs with the 100 µF |
 | `R330` (0.33 Ω) SMD sense resistor | 3 | 100 mA → 303 mA. Check the footprint size first |
 | Inline fuse holder + 1 A fuses | 1 | so the next fault costs €0.10 |
-| MP1584EN buck module | 1 | 12 V → 5 V, one plug for the whole lamp |
-| SS34 or 1N5819 Schottky | 1 | stops USB back-feeding the buck |
+| DD4012SA step-down 5 V module | 1 | 12 V → 5 V, one plug for the whole lamp. School shop, €2, LA21 (35,36) |
 | 220 µF electrolytic, 25 V | 1 | bulk at the PSU input |
 | Aluminium plate or heatsink | 3 | ~1 W per star above 100 mA |
 | 2N7002 or BSS138 MOSFET | 5 | one per channel, keeps the GPIO off the 8 V DIM pad |
@@ -390,8 +388,8 @@ Bench first, then build. Do not skip to three channels.
       a phone camera at a few shutter speeds.
 - [ ] Ten minutes at full duty. Feel the star, the PT4115, and the inductor. If the star is
       too hot to hold, current is too high or the heatsink too small.
-- [ ] Wire the 12 V → 5 V buck and the Schottky. Confirm the board runs on 12 V alone, on
-      USB alone, and on both without the buck being back-fed.
+- [ ] Wire the DD4012SA to the devkit's 5 V pin. Measure its output first with nothing on
+      it, then confirm the board boots and joins Wi-Fi on 12 V alone.
 - [ ] Build channels two and three. Step a red-to-blue fade by hand with `lamp rgb`: does
       it pass through a convincing purple, or dip dark in the middle?
 - [ ] Measure relative perceived brightness at equal duty across the three colours, and
@@ -415,7 +413,9 @@ Bench first, then build. Do not skip to three channels.
 - **350 mA to start**, thermally conservative, raise once there is a heatsink answer.
 - **One 12 V rail for everything**, via a 5 V buck into the devkit's 5 V pin, so the
   finished lamp has one plug.
-- **Series Schottky on the buck output**, so USB and the 12 V rail can coexist on the bench.
+- **Fixed DD4012SA buck, no Schottky.** USB is never plugged in on the finished lamp, so
+  12 V is unplugged before flashing over USB instead. Supersedes the trimmed buck plus
+  series Schottky (2026-11-16).
 
 ## Open questions
 

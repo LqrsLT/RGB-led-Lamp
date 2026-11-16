@@ -26,7 +26,7 @@ as provisional until the bench test says otherwise.
                     │           [PT4115 #1]    [PT4115 #2]    [PT4115 #3]   [12V→5V buck]
                  220 µF bulk    +100µF/100nF  +100µF/100nF  +100µF/100nF          │
                     │            at its pads   at its pads   at its pads          │
-                    │             star on A      star on B      star on C     Schottky
+                    │             star on A      star on B      star on C    (DD4012SA)
                     │                                                            │
                     │              DIM ▲          DIM ▲          DIM ▲       5 V pin
                     │                  │              │              │            │
@@ -304,8 +304,8 @@ the binding constraint is heat on the stars.
 | GPIO series resistor | 220 Ω per channel | caps fault current into the pad at a few mA instead of amps |
 | PWM | LEDC, one shared timer, ~500 Hz | dimming depth; 20 kHz would floor at 4% duty |
 | Current | 350 mA to start | thermally conservative until there is a heatsink |
-| MCU power | 12 V → 5 V buck → devkit 5 V pin → onboard LDO | one plug, uses the board's own regulator |
-| USB coexistence | series Schottky on the buck output, trimmed to 5.1–5.2 V | 12 V wins when present, USB when not, no back-feed |
+| MCU power | 12 V → DD4012SA fixed 5 V buck (1 A) → devkit 5 V pin → onboard LDO | one plug, uses the board's own regulator |
+| USB coexistence | none, no diode. USB and 12 V are never connected at the same time; unplug the 12 V before plugging USB in to flash | the finished lamp has no USB lead, so the diode only guarded a bench habit (decided 2026-11-16) |
 | Grounds | single star point at the PSU input | buck return currents stay off the MCU ground reference |
 | Fuse | 1 A inline on the 12 V rail | above the ~0.85 A worst case, under the brick's 2 A |
 
