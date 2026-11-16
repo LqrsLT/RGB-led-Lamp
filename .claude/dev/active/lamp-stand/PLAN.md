@@ -38,6 +38,7 @@ Answers from Lars on 2026-11-15, after the first concept:
 | A3 | Printer is a **Bambu Lab P2S** (256 mm cube bed) |
 | A4 | Mostly **PLA**, plus **translucent PETG** for over the LEDs |
 | A5 | Heatsink is **finned**, with a **hole in the bottom that has no thread** |
+| A6 | (2026-11-16) Heatsink is **glued, not screwed**. The LED wires run down fin gaps on **opposite sides**, so the holder needs a way out for each |
 
 ## Approach (v1, built in `mechanical/lamp_stand.py`)
 
@@ -63,8 +64,9 @@ Answers from Lars on 2026-11-15, after the first concept:
 - **Height.** Each leaf has a long slot. A carriage keyed into the slot slides along it
   and locks with the same bolt that holds the head, so one knob sets both height and
   head tilt.
-- **Head.** A cup the heatsink sits in, with a screw from below into the heatsink's bottom
-  hole (A5), and a toothed tab on the side. It tilts in the same plane as its leaf, so each
+- **Head.** A cup the heatsink is glued into, with a toothed tab on the side. The cup
+  rim has a 3 mm wire slot on each side, across the arm, because the LED's two wires run
+  down fin gaps on opposite sides of the heatsink (A6). It tilts in the same plane as its leaf, so each
   spot moves along a line through the middle of the ceiling. That is enough to overlap
   all three or pull them apart. The head touches the heatsink, so print it in PETG.
 - **Diffuser.** A translucent PETG cap that slides over the top 8 mm of the fins (A4).
@@ -80,7 +82,7 @@ Answers from Lars on 2026-11-15, after the first concept:
   limited to about 8 degrees.** Leaning inward and head tilt are not limited by the footprint.
   With the heads lower in their slots, the arms can lean further out.
 - Hardware: 3 x M3x20 and 3 x M3x25 socket heads, 6 x M3 nuts, 3 x M3x8 lid screws,
-  3 heatsink screws of unknown size. Details are in `mechanical/README.md`.
+  Details are in `mechanical/README.md`.
 
 ## Steps
 
@@ -104,7 +106,7 @@ Answers from Lars on 2026-11-15, after the first concept:
   that measures 90 x 70.
 - One arm points along the long side of the footprint. Turning it 90 degrees made no real
   difference to the outward lean, because the heads sit to the side of their leaves.
-- Heatsink held by a screw in its bottom hole, not a clamp round the fins (A5).
+- Heatsink glued into the cup, no screw (A6). The rim has a slot on each side for the wires.
 - Knobs hold the bolt head, and the far side of each joint holds a nut in a hex pocket, so
   every joint can be adjusted by hand without tools.
 - Generated STL/STEP files are not committed (`mechanical/out/` is ignored). The script is
@@ -113,12 +115,9 @@ Answers from Lars on 2026-11-15, after the first concept:
 ## Open questions
 
 - Which screws are on hand? v1 assumes M3 bolts and nuts.
-- Diameter and depth of the heatsink's bottom hole. That decides the screw (self-tapping
-  into the aluminium, or tap a thread). `CUP_SCREW_CLEAR` is a placeholder.
+- Wire diameter. `CUP_WIRE_SLOT_W` = 3 mm is a guess from the photo.
 - Is 8 degrees of outward lean enough, or is the 200 x 150 footprint the softer limit?
 - Should each head also swivel sideways (a second axis), so a spot can leave its line?
 - Power jack type and panel hole size. `JACK_HOLE_D` = 8 mm is a placeholder.
 - Does the ESP32 devkit's USB port need to be reachable from outside the base?
-- Heatsink: is it smooth or finned on the outside, and does it have a screw hole in the
-  bottom? A bottom screw would mount it better than a clamp collar.
 - How hot do the heatsinks get at the real drive current? PLA softens around 55 to 60 C.

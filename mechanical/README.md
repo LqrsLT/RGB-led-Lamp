@@ -45,7 +45,6 @@ Use "lay on face" in Bambu Studio to set the orientation.
 | M3 x 25 socket head | 3 | head joints |
 | M3 nut | 6 | pockets in the lid ears and the sliders |
 | M3 x 8 screw | 3 | lid to base, self tapping into PLA |
-| screw for the heatsink bottom hole | 3 | size not known yet |
 
 Press each bolt head into its knob, with a drop of CA glue so it cannot spin.
 
@@ -56,5 +55,9 @@ Loosen the knob, move it, tighten. The teeth hold the angle, so the joint does n
 or wear soft the way the old lockline did. The carriage and slider grip the leaf slot from
 both sides, so the head knob sets the light's height and its tilt with one bolt.
 
-LED wires clip into the channel along the outer edge of each leaf and go into the base
+The heatsink is glued into its cup, with no screw. The two LED wires run down fin gaps on
+opposite sides of the heatsink and leave the cup through the slots in its rim. Line the
+gaps up with the slots before gluing.
+
+From there the LED wires clip into the channel along the outer edge of each leaf and go into the base
 through the hole in the lid next to each hinge.

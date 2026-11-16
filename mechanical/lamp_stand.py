@@ -89,7 +89,7 @@ CUP_ID = SINK_D + 0.8
 CUP_WALL = 2.0
 CUP_BASE_T = 3.0
 CUP_RING_H = 5.0
-CUP_SCREW_CLEAR = 3.4  # screw into the heatsink's bottom hole, size not known yet
+CUP_WIRE_SLOT_W = 3.0  # the LED wires run down fin gaps on opposite sides and out through these
 TAB_T = 5.0
 TAB_W = 26.0
 CUP_Z = 12.0  # cup base underside above the head pivot
@@ -343,7 +343,7 @@ def make_slider():
 
 
 def make_head():
-    """Toothed tab plus a cup the heatsink screws into from below. Pivot at the origin."""
+    """Toothed tab plus a cup the heatsink is glued into. Pivot at the origin."""
     r = TAB_W / 2
     tab_top = CUP_Z + CUP_BASE_T
     tab = plate_xz(r, -r, tab_top, TAB_Y0, TAB_Y1, round_bottom=True)
@@ -351,10 +351,13 @@ def make_head():
     cup_c = V(0, CUP_YC, CUP_Z)
     cup = cyl(CUP_RO, CUP_BASE_T + CUP_RING_H, cup_c)
     cup = cup.cut(cyl(CUP_ID / 2, CUP_RING_H + 1, cup_c + V(0, 0, CUP_BASE_T)))
-    bridge = box(-r, TAB_Y1 - 0.1, CUP_Z, r, CUP_YC - CUP_SCREW_CLEAR, tab_top)
+    bridge = box(-r, TAB_Y1 - 0.1, CUP_Z, r, CUP_YC, tab_top)
     head = fuse_all([tab, cup, bridge])
     head = head.cut(bolt_hole_y())
-    head = head.cut(cyl(CUP_SCREW_CLEAR / 2, 20, cup_c + V(0, 0, -10)))
+    # one slot each side, across the arm, so neither wire runs into the tab
+    slot_z = CUP_Z + CUP_BASE_T
+    head = head.cut(box(-CUP_RO - 1, CUP_YC - CUP_WIRE_SLOT_W / 2, slot_z,
+                        CUP_RO + 1, CUP_YC + CUP_WIRE_SLOT_W / 2, slot_z + CUP_RING_H + 1))
     return head.removeSplitter()
 
 
