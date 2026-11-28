@@ -26,6 +26,11 @@ Live list. Add to it when something costs more than ten minutes.
   `unknown kconfig symbol 'X' assigned` in the build output means esp-matter renamed or
   dropped it and the setting is doing nothing. Read those lines.
 
+- **System CMake 4.x breaks the configure step.** Arch moved to CMake 4.4 and IDF 5.5
+  then picks `/usr/bin/clang-cl` as the compiler and fails with "C compiler is broken".
+  Fix: `python $IDF_PATH/tools/idf_tools.py install cmake` (3.30.2), and `export.sh` puts
+  it ahead of `/usr/bin/cmake`. Hit on 2026-11-28.
+
 ## Flashing
 
 - **Console on the wrong USB path.** The bench board reaches the host through a CH343
