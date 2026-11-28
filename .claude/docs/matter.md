@@ -117,6 +117,14 @@ reopen it. Once commissioned, BLE advertising stops (`matter ble adv state` says
 which is the quickest confirmation that a fabric exists), and re-pairing needs
 `matter esp factoryreset`.
 
+**A half-finished pairing looks like a dead lamp.** On 2026-11-28 the lamp came up with a
+Google fabric in storage but no Wi-Fi network and `DefaultAclStorage: 0 entries loaded`,
+so BLE was off and Google Home could never reach it. The boot log gives it away with
+`wifi:Haven't to connect to a suitable AP now!` after `Fabric already commissioned`. Fix
+is `matter esp factoryreset`, delete the devices in the app, pair again. Do not cut power
+until the log says `Commissioning completed successfully`; the first attempt after the
+reset also hit `Failsafe timer expired` and only the retry went through.
+
 Vendor 0xFFF1 / product 0x8000 are the test ids, and they stay that way: the test
 certification declaration is issued for exactly that pair, so a tidier looking product id
 is a good way to have Google Home refuse to commission. This is fine for a lamp in a
