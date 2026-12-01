@@ -5,6 +5,8 @@ each sit on their own adjustable arm and light up the wall or ceiling. Where the
 overlap the colours mix. An **ESP32-S3** drives them, controlled from **Google Home over
 Matter**. There's no cloud account, no vendor app and no web page.
 
+More of my projects are on [larstokkie.com](https://larstokkie.com).
+
 <!-- video: the lamp in the dark -->
 https://github.com/user-attachments/assets/3c2e8554-007d-495d-8087-e2a99c6e138d
 
