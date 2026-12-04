@@ -42,13 +42,13 @@ test and a guided connection check.
 | MCU | ESP32-S3 |
 | LEDs | 3 Cree star emitters on heatsinks, under translucent PETG diffusers |
 | Drivers | 3 PT4115 constant-current modules, one per LED |
-| Dimming | LEDC PWM into each driver's DIM pin through a 2N7002 |
+| Dimming | LEDC PWM into each driver's DIM pin through an optocoupler |
 | Power | 12 V 2 A brick, 1 A fuse, DD4012SA buck to 5 V for the ESP32 |
 
 The LEDs are bare emitters, so they need constant current, not a voltage switch, and that
 is the PT4115's job. The DIM pin turned out to sit at 8 V from inside the chip, which
-killed an ESP32 and a driver on the first build. Every DIM is now driven through a
-transistor. The full story, the measurements and the wiring are in
+killed an ESP32 and a driver on the first build. Every DIM is now driven through an
+optocoupler, so the ESP32 never touches it. The full story, the measurements and the wiring are in
 [`.claude/docs/hardware.md`](.claude/docs/hardware.md) and
 [`wiring.svg`](.claude/docs/wiring.svg).
 
